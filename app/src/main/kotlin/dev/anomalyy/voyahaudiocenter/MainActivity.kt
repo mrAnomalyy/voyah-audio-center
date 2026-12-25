@@ -106,8 +106,8 @@ class MainActivity : Activity() {
 
         scrimView = View(this).apply {
             background = GradientDrawable(
-                GradientDrawable.Orientation.BL_TR,
-                intArrayOf(0xE0080A0C.toInt(), 0xCC161B22.toInt(), 0xD9090B0E.toInt())
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF0080A0C.toInt(), 0xD914181E.toInt(), 0xE6090B0E.toInt())
             )
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -252,7 +252,7 @@ class MainActivity : Activity() {
         row.addView(textCol)
 
         if (snap.streams.size > 1) {
-            row.addView(makeBareIconBtn(android.R.drawable.ic_menu_sort_by_size, dp(34), TEXT_SECONDARY) {
+            row.addView(makeBareIconBtn(R.drawable.ic_swap_horiz, dp(44), TEXT_SECONDARY) {
                 cycleNextStream(snap)
             })
         }
@@ -402,7 +402,7 @@ class MainActivity : Activity() {
         val active = snap.active
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(56), dp(34), dp(56), dp(34))
+            setPadding(dp(56), dp(28), dp(56), dp(28))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -418,20 +418,26 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(24) }
+            )
         }
-        header.addView(buildUnderlineTabs(snap, textSizeSp = 22f).apply {
+        header.addView(buildUnderlineTabs(snap, textSizeSp = 24f).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         if (active != null && !active.isAudioFallback) {
-            val openBtn = makeText(active.appName, 17f, TEXT_SECONDARY, maxLines = 1).apply {
+            val openBtn = makeText(active.appName, 18f, TEXT_SECONDARY, maxLines = 1).apply {
                 setPadding(dp(16), dp(8), dp(16), dp(8))
                 setOnClickListener { MediaSessionTracker.openSourceApp(this@MainActivity, active.pkg) }
             }
             header.addView(openBtn)
         }
-        header.addView(makeSettingsIcon(dp(44)))
+        header.addView(makeSettingsIcon(dp(48)))
         root.addView(header)
+        root.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+                bottomMargin = dp(20)
+            }
+            setBackgroundColor(0x1AFFFFFF)
+        })
 
         // Main horizontal split: controls on left, vinyl art on right
         val body = LinearLayout(this).apply {
@@ -464,26 +470,20 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        titles.addView(makeText(displayTitle(snap), 36f, Color.WHITE, maxLines = 2))
-        titles.addView(makeText(displaySubtitle(snap), 20f, TEXT_SECONDARY, maxLines = 1).apply {
-            setPadding(0, dp(10), 0, 0)
+        titles.addView(makeText(displayTitle(snap), 40f, Color.WHITE, maxLines = 2))
+        titles.addView(makeText(displaySubtitle(snap), 22f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
+            setPadding(0, dp(8), 0, 0)
         })
         if (!active?.album.isNullOrBlank()) {
-            titles.addView(makeText(active?.album.orEmpty(), 15f, TEXT_MUTED, maxLines = 1).apply {
+            titles.addView(makeText(active?.album.orEmpty(), 16f, TEXT_MUTED, maxLines = 1).apply {
                 setPadding(0, dp(4), 0, 0)
             })
         }
         metaRow.addView(titles)
-
-        if (active != null && !active.isAudioFallback) {
-            metaRow.addView(makeBareIconBtn(android.R.drawable.ic_menu_view, dp(40), TEXT_SECONDARY) {
-                MediaSessionTracker.openSourceApp(this@MainActivity, active.pkg)
-            })
-        }
         leftCol.addView(metaRow)
 
-        leftCol.addView(buildVoyahSeekSection(active, showTimes = true, topMarginDp = 42))
-        leftCol.addView(buildTransportRow(active, iconSizeDp = 48, playSizeDp = 78, topMarginDp = 24))
+        leftCol.addView(buildVoyahSeekSection(active, showTimes = true, topMarginDp = 36))
+        leftCol.addView(buildTransportRow(active, iconSizeDp = 52, playSizeDp = 84, topMarginDp = 28))
 
         if (active != null && active.customActions.isNotEmpty()) {
             leftCol.addView(buildCustomActionsRow(active).apply {
@@ -499,8 +499,8 @@ class MainActivity : Activity() {
         val rightCol = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.85f)
         }
-        rightCol.addView(makeVinylCover(active?.cover, dp(360)).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(360), dp(360), Gravity.CENTER)
+        rightCol.addView(makeVinylCover(active?.cover, dp(380)).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(380), dp(380), Gravity.CENTER)
             setOnClickListener { active?.pkg?.let { MediaSessionTracker.openSourceApp(this@MainActivity, it) } }
         })
         body.addView(rightCol)
@@ -525,9 +525,13 @@ class MainActivity : Activity() {
         } else {
             for (stream in streams) {
                 val isSelected = stream.pkg == snap.active?.pkg
-                val label = if (stream.isPlaying && !isSelected) "▶ ${stream.appName}" else stream.appName
-                val tv = makeText(label, textSizeSp, if (isSelected) VOYAH_BLUE else TEXT_SECONDARY, maxLines = 1)
-                val tab = wrapTabWithUnderline(tv, isActive = isSelected).apply {
+                val tv = makeText(
+                    stream.appName,
+                    textSizeSp,
+                    if (isSelected) VOYAH_BLUE else TEXT_MUTED_LIGHT,
+                    maxLines = 1
+                )
+                val tab = wrapTabWithUnderline(tv, isActive = isSelected, showPlayingDot = stream.isPlaying && !isSelected).apply {
                     setOnClickListener { MediaSessionTracker.selectSource(this@MainActivity, stream.pkg) }
                 }
                 row.addView(tab)
@@ -537,18 +541,46 @@ class MainActivity : Activity() {
         return scroll
     }
 
-    private fun wrapTabWithUnderline(label: TextView, isActive: Boolean): View {
+    private fun wrapTabWithUnderline(
+        label: TextView,
+        isActive: Boolean,
+        showPlayingDot: Boolean = false
+    ): View {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            minimumWidth = dp(48)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(32) }
+            ).apply { marginEnd = dp(36) }
         }
-        col.addView(label.apply {
-            setPadding(0, dp(4), 0, dp(10))
-        })
+        val labelRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setPadding(dp(4), dp(8), dp(4), dp(12))
+        }
+        if (showPlayingDot) {
+            labelRow.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(8) }
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(VOYAH_BLUE)
+                }
+            })
+        }
+        labelRow.addView(
+            label,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+        col.addView(labelRow)
         col.addView(View(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(44), dp(3))
             setBackgroundColor(if (isActive) VOYAH_BLUE else Color.TRANSPARENT)
@@ -606,15 +638,15 @@ class MainActivity : Activity() {
         val layerDrawable = LayerDrawable(arrayOf(trackBg, trackProgress)).apply {
             setId(0, android.R.id.background)
             setId(1, android.R.id.progress)
-            setLayerHeight(0, dp(3))
-            setLayerHeight(1, dp(3))
+            setLayerHeight(0, dp(4))
+            setLayerHeight(1, dp(4))
             setLayerGravity(0, Gravity.CENTER_VERTICAL)
             setLayerGravity(1, Gravity.CENTER_VERTICAL)
         }
 
         val thumb = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setSize(dp(18), dp(18))
+            setSize(dp(20), dp(20))
             setColor(VOYAH_BLUE)
         }
 
@@ -760,30 +792,55 @@ class MainActivity : Activity() {
         activeDurText?.text = formatTime(duration)
     }
 
-    /** Native Voyah circular vinyl disc frame with circular album artwork in center. */
+    /** Native Voyah circular vinyl disc frame with concentric groove sheen and centered album artwork. */
     private fun makeVinylCover(cover: Bitmap?, sizePx: Int): View {
         val frame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0x28FFFFFF)
+                setColor(0x22FFFFFF)
             }
         }
-        val discSize = (sizePx * 0.80f).toInt()
+        val discSize = (sizePx * 0.84f).toInt()
         val disc = FrameLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(discSize, discSize, Gravity.CENTER)
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF141416.toInt(), 0xFF282A2E.toInt(), 0xFF111214.toInt())
-            ).apply { shape = GradientDrawable.OVAL }
+            background = object : android.graphics.drawable.Drawable() {
+                private val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+                private val ringPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(1).toFloat().coerceAtLeast(1f)
+                }
+                override fun draw(canvas: android.graphics.Canvas) {
+                    val cx = bounds.exactCenterX()
+                    val cy = bounds.exactCenterY()
+                    val r = minOf(bounds.width(), bounds.height()) / 2f
+                    bgPaint.shader = android.graphics.LinearGradient(
+                        0f, 0f, bounds.width().toFloat(), bounds.height().toFloat(),
+                        intArrayOf(0xFF0E0F12.toInt(), 0xFF2C2E34.toInt(), 0xFF0E0F12.toInt()),
+                        floatArrayOf(0f, 0.5f, 1f),
+                        android.graphics.Shader.TileMode.CLAMP
+                    )
+                    canvas.drawCircle(cx, cy, r, bgPaint)
+                    // Subtle concentric vinyl groove rings
+                    for (i in 1..6) {
+                        val frac = 0.60f + i * 0.055f
+                        ringPaint.color = if (i % 2 == 0) 0x1EFFFFFF else 0x10FFFFFF
+                        canvas.drawCircle(cx, cy, r * frac, ringPaint)
+                    }
+                }
+                override fun setAlpha(alpha: Int) {}
+                override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+                @Deprecated("Deprecated in Java")
+                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+            }
         }
-        val artSize = (sizePx * 0.46f).toInt()
+        val artSize = (sizePx * 0.50f).toInt()
         val art = ImageView(this).apply {
             layoutParams = FrameLayout.LayoutParams(artSize, artSize, Gravity.CENTER)
             scaleType = if (cover != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER_INSIDE
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(CARD_BG)
+                setColor(0xFF1C1F24.toInt())
             }
             clipToOutline = true
             if (cover != null) {
@@ -791,8 +848,8 @@ class MainActivity : Activity() {
                 clearColorFilter()
             } else {
                 setImageResource(R.drawable.ic_music)
-                setColorFilter(TEXT_SECONDARY)
-                val pad = artSize / 4
+                setColorFilter(0x66FFFFFF)
+                val pad = (artSize * 0.28f).toInt()
                 setPadding(pad, pad, pad, pad)
             }
         }
@@ -855,8 +912,11 @@ class MainActivity : Activity() {
         }
 
     private fun makeSettingsIcon(sizePx: Int): ImageButton =
-        makeBareIconBtn(android.R.drawable.ic_menu_preferences, sizePx, TEXT_SECONDARY) {
+        makeBareIconBtn(R.drawable.ic_settings, sizePx, TEXT_SECONDARY) {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }.apply {
+            val pad = dp(11)
+            setPadding(pad, pad, pad, pad)
         }
 
     private fun makePrimaryPill(label: String, onClick: () -> Unit): TextView =
@@ -938,7 +998,8 @@ class MainActivity : Activity() {
         private const val VOYAH_BLUE = 0xFF0088FF.toInt()
         private const val TEXT_BODY = 0xFFD6DCE8.toInt()
         private const val TEXT_SECONDARY = 0xB3FFFFFF.toInt()
-        private const val TEXT_MUTED = 0x80FFFFFF.toInt()
+        private const val TEXT_MUTED_LIGHT = 0x99FFFFFF.toInt()
+        private const val TEXT_MUTED = 0x66FFFFFF.toInt()
         private const val SEEK_TICK_MS = 500L
     }
 }

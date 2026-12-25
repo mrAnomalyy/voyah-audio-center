@@ -17,7 +17,7 @@ enum class Bucket {
             val h = sizeDp.height
             return when {
                 // Eine Zeile. Launcher melden dafür 70–90 dp, zwei Zeilen ab etwa 140 dp.
-                h < 110f -> if (w < 250f) MICRO_BAR else BAR
+                h < 110f -> if (w < 260f) MICRO_BAR else BAR
                 // Zwei Zeilen: Karte mit Cover links; ist sie dafür zu schmal, Cover oben.
                 h < 200f -> if (w < 230f) WIDE else MID_CARD
                 // Ab drei Zeilen entscheidet die Form: klares Querformat → Cover links, sonst Cover oben.

@@ -67,7 +67,7 @@ class SettingsActivity : Activity() {
                 RenderData(cfg, ov, cust, appRows)
             }
             list.removeAllViews()
-            list.addView(ui.title(getString(R.string.app_name)))
+            list.addView(ui.title(getString(R.string.app_name)) { finish() })
             addAccess()
             addDefaults(config, Themes.builtIn + custom)
             addCustomStyles(custom)
@@ -117,18 +117,8 @@ class SettingsActivity : Activity() {
                 end = ui.dot(if (on) Color.rgb(52, 199, 89) else Color.rgb(255, 69, 58)),
                 chevron = true
             ) { startActivity(MediaState.listenerSettingsIntent(this@SettingsActivity)) }
-            // Akku-Optimierung: OnePlus, Xiaomi & Co. beenden sonst den Listener im Hintergrund,
-            // und das Widget bleibt stehen, bis man die App öffnet.
-            val pm = getSystemService(PowerManager::class.java)
-            val exempt = pm?.isIgnoringBatteryOptimizations(packageName) == true
-            row(
-                title = getString(R.string.battery_row),
-                subtitle = getString(if (exempt) R.string.battery_exempt else R.string.battery_optimised),
-                end = ui.dot(if (exempt) Color.rgb(52, 199, 89) else Color.rgb(255, 159, 10)),
-                chevron = !exempt
-            ) { if (!exempt) requestBatteryExemption() }
         })
-        list.addView(ui.footnote(getString(if (on) R.string.battery_explain else R.string.permission_explain)))
+        if (!on) list.addView(ui.footnote(getString(R.string.permission_explain)))
     }
 
     /** Fragt das System nach der Ausnahme; geht das nicht, die Liste der Akku-Einstellungen. */
@@ -281,15 +271,63 @@ class SettingsActivity : Activity() {
         } catch (_: ActivityNotFoundException) {}
     }
 
-    /** Auswahl-Dialog des Systems; die Wahl gilt sofort beim Antippen. */
+    /** Native VOYAH zero-stroke modal picker dialog (#23272A, 26dp corners, #D9090B0E scrim, vector checkmark). */
     private fun choose(title: Int, labels: List<String>, current: Int, onPick: (Int) -> Unit) {
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
-                dialog.dismiss()
-                if (which != current) onPick(which)
+        val dialog = android.app.Dialog(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ui.rounded(ui.dialogBg, 26)
+            setPadding(ui.dp(24), ui.dp(28), ui.dp(24), ui.dp(24))
+        }
+        container.addView(android.widget.TextView(this).apply {
+            text = getString(title)
+            textSize = 28f
+            typeface = android.graphics.Typeface.DEFAULT
+            setTextColor(ui.text)
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 0, 0, ui.dp(16))
+        })
+        labels.forEachIndexed { index, label ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                minimumHeight = ui.dp(72)
+                setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12))
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(ui.ripple),
+                    if (index == current) ui.rounded(0x802C323E.toInt(), 20) else null,
+                    ui.rounded(Color.WHITE, 20)
+                )
+                setOnClickListener {
+                    dialog.dismiss()
+                    if (index != current) onPick(index)
+                }
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            row.addView(android.widget.TextView(this).apply {
+                text = label
+                textSize = 22f
+                typeface = android.graphics.Typeface.DEFAULT
+                setTextColor(if (index == current) ui.accent else ui.text)
+            }, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (index == current) {
+                row.addView(android.widget.ImageView(this).apply {
+                    setImageResource(R.drawable.ic_check)
+                    setColorFilter(ui.accent)
+                }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
+            }
+            container.addView(row, LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = ui.dp(6) })
+        }
+        container.addView(ui.pill(getString(R.string.cancel), primary = false) { dialog.dismiss() })
+        dialog.setContentView(container)
+        dialog.window?.apply {
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            setDimAmount(0.85f)
+            setLayout(ui.dp(540), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        dialog.show()
     }
 }

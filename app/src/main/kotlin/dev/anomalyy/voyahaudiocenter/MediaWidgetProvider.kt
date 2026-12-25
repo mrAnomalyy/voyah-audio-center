@@ -352,8 +352,15 @@ open class MediaWidgetProvider : AppWidgetProvider() {
                 ?: ctx.getString(R.string.unknown_artist)
         )
 
-        if (art != null) rv.setImageViewBitmap(R.id.cover, art)
-        else tryImageRes(rv, R.id.cover, R.drawable.ic_music)
+        if (art != null) {
+            val radiusPx = config.theme.coverRadiusDp.coerceAtLeast(0) *
+                ctx.resources.displayMetrics.density.coerceAtLeast(1f) *
+                (art.width.toFloat() / 120f).coerceIn(0.6f, 3f)
+            val rounded = try { Theme.roundBitmap(art, radiusPx) } catch (_: Throwable) { art }
+            rv.setImageViewBitmap(R.id.cover, rounded)
+        } else {
+            tryImageRes(rv, R.id.cover, R.drawable.ic_music)
+        }
 
         val playing = controller?.playbackState?.state == PlaybackState.STATE_PLAYING
         tryImageRes(rv, R.id.btn_play_pause, if (playing) R.drawable.ic_pause else R.drawable.ic_play)

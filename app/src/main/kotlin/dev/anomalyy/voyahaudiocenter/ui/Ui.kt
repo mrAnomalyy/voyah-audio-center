@@ -2,148 +2,182 @@ package dev.anomalyy.voyahaudiocenter.ui
 
 import android.app.Activity
 import android.content.Context
-import android.content.res.Configuration
-import android.graphics.drawable.Drawable
-import android.view.WindowInsets
-import android.view.WindowInsetsController
-import android.widget.FrameLayout
-import android.widget.ScrollView
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
-import android.content.res.ColorStateList
-import android.os.Build
-import android.widget.RadioButton
-import android.widget.Switch
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
+import dev.anomalyy.voyahaudiocenter.R
 
 /**
- * Kleine Bausteine im Stil der OxygenOS-17-Einstellungen (am Gerät abgemessen):
- * schwarzer Grund, abgerundete Karten, eingerückte Trennlinien, graue Abschnittstitel.
- * Schalter und Radiobuttons kommen bewusst vom System (Theme.DeviceDefault),
- * damit OnePlus sie selber zeichnet.
+ * VOYAH H53 OLED & OEM UI building blocks aligned with `voyah-ui-lib/DESIGN_GUIDELINES.md`:
+ *  - True black OLED canvas (#FF000000), card surface (#FF14171D), dialog surface (#FF23272A)
+ *  - VOYAH Electric Blue accent (#FF0088FF)
+ *  - Zero-Stroke Rule (no `<stroke>` borders anywhere)
+ *  - Zero-Checkbox Rule (`Switch` only, 56x32dp)
+ *  - System `sans-serif` Regular typography (no bold / sans-serif-medium)
+ *  - Vector icons only (no raw Unicode chevrons/checkmarks)
  */
-class Ui(private val ctx: Context, forceDark: Boolean = false) {
-    /** forceDark: z. B. Alarm-Bildschirm, der wie der OnePlus-Wecker immer dunkel ist. */
-    val dark = forceDark ||
-        (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+class Ui(private val ctx: Context, forceDark: Boolean = true) {
+    val dark = true
 
-    val bg = if (dark) Color.BLACK else Color.rgb(242, 242, 242)
-    val card = if (dark) Color.rgb(32, 32, 32) else Color.WHITE
-    val text = if (dark) Color.rgb(240, 240, 240) else Color.rgb(20, 20, 20)
-    val subtle = if (dark) Color.rgb(138, 138, 138) else Color.rgb(128, 128, 128)
-    val divider = if (dark) Color.rgb(48, 48, 48) else Color.rgb(230, 230, 230)
-    val ripple = if (dark) Color.argb(40, 255, 255, 255) else Color.argb(30, 0, 0, 0)
+    val bg = 0xFF000000.toInt()
+    val card = 0xFF14171D.toInt()
+    val dialogBg = 0xFF23272A.toInt()
+    val text = 0xFFFFFFFF.toInt()
+    val subtle = 0xFF9AA3B2.toInt()
+    val divider = 0x1FFFFFFF
+    val ripple = 0x26FFFFFF
 
-    /**
-     * Akzentfarbe. OnePlus/OPPO zeichnen ihre Schalter in eigenem Orange (am Gerät gemessen: #FF5629),
-     * nicht in der Material-You-Farbe, die Android fremden Apps gibt. Andere Hersteller: Systemfarbe.
-     */
-    val accent: Int = if (Build.MANUFACTURER.lowercase() in setOf("oneplus", "oppo", "realme")) Color.rgb(255, 86, 41)
-        else ctx.obtainStyledAttributes(intArrayOf(android.R.attr.colorAccent)).run { getColor(0, Color.rgb(255, 86, 41)).also { recycle() } }
-    private val offTrack = if (dark) Color.rgb(74, 74, 74) else Color.rgb(210, 210, 210)
+    val accent: Int = 0xFF0088FF.toInt()
+    private val offTrack = 0xFF3A3F47.toInt()
 
     private val checkedStates = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
 
-    /** Systemschalter, nur umgefärbt wie bei OnePlus: weisser Knopf, orange Spur. */
+    /** Zero-stroke VOYAH Switch (56×32dp track, 26×26dp white oval thumb via LayerDrawable inset). */
     fun switch(on: Boolean) = Switch(ctx).apply {
-        isChecked = on; isClickable = false; isFocusable = false
-        // Volle Spur in Akzentfarbe, weisser Knopf innen (OxygenOS-Form, ca. 44×26 dp).
+        isChecked = on
+        isClickable = false
+        isFocusable = false
         trackDrawable = GradientDrawable().apply {
-            cornerRadius = dp(13).toFloat(); setSize(dp(44), dp(26))
+            cornerRadius = dp(16).toFloat()
+            setSize(dp(56), dp(32))
             color = ColorStateList(checkedStates, intArrayOf(accent, offTrack))
         }
-        thumbDrawable = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL; setSize(dp(26), dp(26)); setColor(Color.WHITE)
-            setStroke(dp(3), Color.TRANSPARENT) // Abstand zum Spurrand
+        val oval = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setSize(dp(26), dp(26))
+            setColor(Color.WHITE)
         }
-        thumbTintList = null; trackTintList = null
+        thumbDrawable = LayerDrawable(arrayOf(oval)).apply {
+            setLayerInset(0, dp(3), dp(3), dp(3), dp(3))
+        }
+        thumbTintList = null
+        trackTintList = null
     }
 
     fun radio(on: Boolean) = RadioButton(ctx).apply {
-        isChecked = on; isClickable = false; isFocusable = false
+        isChecked = on
+        isClickable = false
+        isFocusable = false
         buttonTintList = ColorStateList(checkedStates, intArrayOf(accent, subtle))
     }
 
-    /**
-     * Baut das Seitengerüst wie in den Systemeinstellungen: randlos, scrollbar,
-     * ohne Titelleiste. Gibt die Liste zurück, in die die Seite ihre Karten legt.
-     */
     fun page(activity: Activity): LinearLayout {
         activity.actionBar?.hide()
+        @Suppress("DEPRECATION")
+        activity.window.statusBarColor = bg
+        @Suppress("DEPRECATION")
+        activity.window.navigationBarColor = bg
         activity.window.decorView.setBackgroundColor(bg)
-        if (!dark) {
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            activity.window.insetsController?.setSystemBarsAppearance(light, light)
-        }
+
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(activity).apply {
-            addView(list); clipToPadding = false
-            // Randlos (Android 15+): Inhalt nicht unter Statusleiste und Gestenleiste schieben.
+            addView(list)
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
             setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                v.setPadding(0, bars.top, 0, bars.bottom + dp(24)); insets
+                v.setPadding(0, bars.top, 0, bars.bottom + dp(32))
+                insets
             }
         }
-        // Abdeckung unter der Statusleiste, damit der Inhalt beim Scrollen nicht darunter durchläuft.
         val scrim = View(activity).apply { setBackgroundColor(bg) }
         val frame = FrameLayout(activity).apply {
-            addView(scroll); addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, 0))
+            addView(scroll)
+            addView(scrim, FrameLayout.LayoutParams(MATCH_PARENT, 0))
             setOnApplyWindowInsetsListener { _, insets ->
                 scrim.layoutParams.height = insets.getInsets(WindowInsets.Type.statusBars()).top
-                scrim.requestLayout(); scroll.dispatchApplyWindowInsets(insets); insets
+                scrim.requestLayout()
+                scroll.dispatchApplyWindowInsets(insets)
+                insets
             }
         }
         activity.setContentView(frame)
         return list
     }
 
-    /** Grauer Wert rechts in einer Zeile, z. B. der gewählte Stil. */
     fun value(t: String) = TextView(ctx).apply {
-        text = t; textSize = 15f; setTextColor(subtle); maxLines = 1
+        text = t
+        textSize = 18f
+        typeface = Typeface.DEFAULT
+        setTextColor(subtle)
+        maxLines = 1
     }
 
-    /** Knöpfe am Seitenende mit demselben Rand wie die Karten. */
     fun buttons(vararg pills: View) = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(14), dp(12), dp(14), 0)
+        setPadding(dp(32), dp(14), dp(32), 0)
         pills.forEach { addView(it) }
     }
 
-    fun dp(v: Number) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics).toInt()
+    fun dp(v: Number) = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics
+    ).toInt()
 
-    private fun rounded(color: Int, radiusDp: Int) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radiusDp).toFloat()
+    fun rounded(color: Int, radiusDp: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = dp(radiusDp).toFloat()
     }
 
-    fun title(t: String) = TextView(ctx).apply {
-        text = t; textSize = 34f; setTextColor(this@Ui.text)
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setPadding(dp(24), dp(24), dp(24), dp(16))
+    /** Header bar with optional vector Back button and 30sp Regular title. */
+    fun title(t: String, onBack: (() -> Unit)? = null): View {
+        val bar = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(20), dp(32), dp(16))
+        }
+        if (onBack != null) {
+            bar.addView(ImageButton(ctx).apply {
+                setImageResource(R.drawable.ic_arrow_back)
+                setColorFilter(text)
+                background = RippleDrawable(ColorStateList.valueOf(ripple), null, rounded(Color.WHITE, 24))
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setPadding(dp(11), dp(11), dp(11), dp(11))
+                setOnClickListener { onBack() }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
+        }
+        bar.addView(TextView(ctx).apply {
+            text = t
+            textSize = 30f
+            typeface = Typeface.DEFAULT
+            setTextColor(this@Ui.text)
+        })
+        return bar
     }
 
-    /** Grauer Abschnittstitel über einer Karte, wie «Gekoppelte Geräte». */
     fun section(t: String) = TextView(ctx).apply {
-        text = t; textSize = 14f; setTextColor(subtle)
-        setPadding(dp(28), dp(24), dp(28), dp(10))
+        text = t
+        textSize = 16f
+        typeface = Typeface.DEFAULT
+        setTextColor(subtle)
+        setPadding(dp(40), dp(24), dp(40), dp(10))
     }
 
-    /** Grauer Hinweistext unter einer Karte. */
     fun footnote(t: String) = TextView(ctx).apply {
-        text = t; textSize = 14f; setTextColor(subtle)
-        setPadding(dp(28), dp(10), dp(28), dp(4))
+        text = t
+        textSize = 15f
+        typeface = Typeface.DEFAULT
+        setTextColor(0xFF808A99.toInt())
+        setPadding(dp(40), dp(10), dp(40), dp(4))
     }
 
-    /** Abgerundete Karte; Zeilen mit [CardBuilder.row] hinzufügen. */
     fun card(build: CardBuilder.() -> Unit): View {
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -153,7 +187,8 @@ class Ui(private val ctx: Context, forceDark: Boolean = false) {
         CardBuilder(this, box).build()
         return box.also {
             it.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                leftMargin = dp(14); rightMargin = dp(14)
+                leftMargin = dp(32)
+                rightMargin = dp(32)
             }
         }
     }
@@ -161,88 +196,107 @@ class Ui(private val ctx: Context, forceDark: Boolean = false) {
     class CardBuilder(private val ui: Ui, private val box: LinearLayout) {
         private var count = 0
 
-        /**
-         * Eine Zeile: optional Symbol links, Titel + Untertitel, rechts ein Element
-         * (Schalter, Radiobutton, Text) oder ein Pfeil, wenn [chevron].
-         */
         fun row(
             title: String,
             subtitle: String? = null,
             icon: Int? = null,
-            /** Fertiges Bild (z. B. App-Icon), wird nicht eingefärbt. */
             iconDrawable: Drawable? = null,
             end: View? = null,
             chevron: Boolean = false,
             titleColor: Int? = null,
             onClick: (() -> Unit)? = null,
         ): LinearLayout {
-            if (count++ > 0) box.addView(View(box.context).apply { setBackgroundColor(ui.divider) },
+            if (count++ > 0) box.addView(
+                View(box.context).apply { setBackgroundColor(ui.divider) },
                 LinearLayout.LayoutParams(MATCH_PARENT, 1).apply {
-                    leftMargin = ui.dp(if (icon != null) 64 else if (iconDrawable != null) 68 else 20)
-                    rightMargin = ui.dp(20)
-                })
+                    leftMargin = ui.dp(if (icon != null) 72 else if (iconDrawable != null) 80 else 24)
+                    rightMargin = ui.dp(24)
+                }
+            )
             val line = LinearLayout(box.context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = ui.dp(60)
-                setPadding(ui.dp(20), ui.dp(14), ui.dp(20), ui.dp(14))
+                minimumHeight = ui.dp(72)
+                setPadding(ui.dp(24), ui.dp(14), ui.dp(24), ui.dp(14))
                 if (onClick != null) {
                     background = RippleDrawable(ColorStateList.valueOf(ui.ripple), null, null)
                     setOnClickListener { onClick() }
                 }
             }
-            if (icon != null) line.addView(ImageView(box.context).apply {
-                setImageResource(icon); setColorFilter(ui.text)
-            }, LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { rightMargin = ui.dp(20) })
+            if (icon != null) line.addView(
+                ImageView(box.context).apply {
+                    setImageResource(icon)
+                    setColorFilter(ui.text)
+                },
+                LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)).apply { rightMargin = ui.dp(20) }
+            )
 
-            if (iconDrawable != null) line.addView(ImageView(box.context).apply {
-                setImageDrawable(iconDrawable)
-            }, LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)).apply { rightMargin = ui.dp(16) })
+            if (iconDrawable != null) line.addView(
+                ImageView(box.context).apply { setImageDrawable(iconDrawable) },
+                LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { rightMargin = ui.dp(16) }
+            )
 
             val texts = LinearLayout(box.context).apply { orientation = LinearLayout.VERTICAL }
             texts.addView(TextView(box.context).apply {
-                text = title; textSize = 17f; setTextColor(titleColor ?: ui.text)
+                text = title
+                textSize = 22f
+                typeface = Typeface.DEFAULT
+                setTextColor(titleColor ?: ui.text)
             })
             if (subtitle != null) texts.addView(TextView(box.context).apply {
-                text = subtitle; textSize = 14f; setTextColor(ui.subtle); setPadding(0, ui.dp(2), 0, 0)
+                text = subtitle
+                textSize = 16f
+                typeface = Typeface.DEFAULT
+                setTextColor(ui.subtle)
+                setPadding(0, ui.dp(3), 0, 0)
             })
             line.addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
 
-            // Feste Grösse des Elements (z. B. Status-Punkt) übernehmen, sonst WRAP_CONTENT.
-            if (end != null) line.addView(end, LinearLayout.LayoutParams(
-                end.layoutParams?.width ?: WRAP_CONTENT, end.layoutParams?.height ?: WRAP_CONTENT,
-            ).apply { leftMargin = ui.dp(12) })
-            if (chevron) line.addView(TextView(box.context).apply {
-                text = "›"; textSize = 26f; setTextColor(ui.subtle); setPadding(ui.dp(12), 0, 0, ui.dp(3))
-            })
+            if (end != null) line.addView(
+                end,
+                LinearLayout.LayoutParams(
+                    end.layoutParams?.width ?: WRAP_CONTENT,
+                    end.layoutParams?.height ?: WRAP_CONTENT,
+                ).apply { leftMargin = ui.dp(16) }
+            )
+            if (chevron) line.addView(
+                ImageView(box.context).apply {
+                    setImageResource(R.drawable.ic_chevron_right)
+                    setColorFilter(ui.subtle)
+                },
+                LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { leftMargin = ui.dp(12) }
+            )
             box.addView(line)
             return line
         }
 
-        /** Beliebiger Inhalt in der Karte (z. B. Log-Text). */
         fun content(v: View) {
-            if (count++ > 0) box.addView(View(box.context).apply { setBackgroundColor(ui.divider) },
-                LinearLayout.LayoutParams(MATCH_PARENT, 1).apply { leftMargin = ui.dp(20); rightMargin = ui.dp(20) })
+            if (count++ > 0) box.addView(
+                View(box.context).apply { setBackgroundColor(ui.divider) },
+                LinearLayout.LayoutParams(MATCH_PARENT, 1).apply {
+                    leftMargin = ui.dp(24)
+                    rightMargin = ui.dp(24)
+                }
+            )
             box.addView(v)
         }
     }
 
-    /**
-     * Pillen-Knopf wie bei OxygenOS (Wecker, Dialoge): voll orange für die Hauptaktion,
-     * dunkelgrau für die Nebenaktion.
-     */
+    /** Zero-stroke VOYAH pill button. */
     fun pill(label: String, primary: Boolean, onClick: () -> Unit) = TextView(ctx).apply {
-        text = label; textSize = 18f; gravity = Gravity.CENTER
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setTextColor(if (primary) Color.WHITE else this@Ui.text)
-        val fill = if (primary) accent else (if (dark) Color.rgb(44, 44, 44) else Color.rgb(228, 228, 228))
-        background = RippleDrawable(ColorStateList.valueOf(ripple), rounded(fill, 28), rounded(Color.WHITE, 28))
-        isClickable = true; isFocusable = true
+        text = label
+        textSize = 20f
+        typeface = Typeface.DEFAULT
+        gravity = Gravity.CENTER
+        setTextColor(Color.WHITE)
+        val fill = if (primary) accent else 0xFF23272A.toInt()
+        background = RippleDrawable(ColorStateList.valueOf(ripple), rounded(fill, 45), rounded(Color.WHITE, 45))
+        isClickable = true
+        isFocusable = true
         setOnClickListener { onClick() }
-        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(56)).apply { topMargin = dp(12) }
+        layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, dp(64)).apply { topMargin = dp(12) }
     }
 
-    /** Kleiner farbiger Punkt für den Status. */
     fun dot(color: Int) = View(ctx).apply {
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
         layoutParams = LinearLayout.LayoutParams(dp(12), dp(12))

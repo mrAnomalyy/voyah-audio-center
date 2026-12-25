@@ -3,7 +3,12 @@ package dev.anomalyy.voyahaudiocenter
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.os.Build
 import android.util.TypedValue
 import android.view.View
@@ -57,15 +62,26 @@ data class Theme(
     }
 
     /**
-     * Färbt ein Widget-Layout ein. Fehlt eine View in dieser Layout-Stufe,
-     * überspringt RemoteViews die Aktion beim Anwenden.
+     * Applies theme colors and API-30-safe rounded corners to a RemoteViews widget.
+     * Avoids `setBackgroundColor` on R.id.container / R.id.cover so rounded shapes stay intact on Android 11.
      */
     fun applyTo(ctx: Context, rv: RemoteViews, art: Bitmap?) {
         val c = colors(ctx)
-        rv.setInt(R.id.container, "setBackgroundColor", c.background)
-        // Derselbe Radius für die Fläche und das unscharfe Bild dahinter.
+        val density = ctx.resources.displayMetrics.density.coerceAtLeast(1f)
+        val bgRadiusPx = (if (radiusDp == SYSTEM_RADIUS) 20 else radiusDp.coerceAtLeast(0)) * density
+
+        // Use container_bg ImageView mask so rounded corners render cleanly on Android 11 (API 30).
+        try {
+            rv.setInt(R.id.container, "setBackgroundColor", Color.TRANSPARENT)
+            rv.setImageViewResource(R.id.container_bg, R.drawable.widget_background_mask)
+            rv.setInt(R.id.container_bg, "setColorFilter", c.background)
+            rv.setInt(R.id.container_bg, "setImageAlpha", Color.alpha(c.background))
+        } catch (_: Exception) {
+            rv.setInt(R.id.container, "setBackgroundColor", c.background)
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            for (id in intArrayOf(R.id.container, R.id.backdrop)) {
+            for (id in intArrayOf(R.id.container, R.id.container_bg, R.id.backdrop)) {
                 if (radiusDp == SYSTEM_RADIUS) {
                     rv.setViewOutlinePreferredRadiusDimen(id, android.R.dimen.system_app_widget_background_radius)
                 } else {
@@ -74,18 +90,21 @@ data class Theme(
             }
             rv.setViewOutlinePreferredRadius(R.id.cover, coverRadiusDp.coerceAtLeast(0).toFloat(), TypedValue.COMPLEX_UNIT_DIP)
         }
-        rv.setInt(R.id.cover, "setBackgroundColor", c.cover)
 
         rv.setTextColor(R.id.title, c.text)
         rv.setTextColor(R.id.artist, c.subtext)
-        rv.setInt(R.id.btn_play_pause, "setColorFilter", c.play)
+        rv.setInt(R.id.btn_play_pause, "setColorFilter", Color.WHITE)
         rv.setInt(R.id.btn_prev, "setColorFilter", c.buttons)
         rv.setInt(R.id.btn_next, "setColorFilter", c.buttons)
         rv.setInt(R.id.btn_seek_back, "setColorFilter", c.buttons)
         rv.setInt(R.id.btn_seek_forward, "setColorFilter", c.buttons)
 
         if (blurBackdrop && art != null) {
-            rv.setImageViewBitmap(R.id.backdrop, BlurHelper.blurForGlass(art))
+            val blurred = BlurHelper.blurForGlass(art)
+            val rounded = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && bgRadiusPx > 0f) {
+                roundBitmap(blurred, bgRadiusPx * 0.6f)
+            } else blurred
+            rv.setImageViewBitmap(R.id.backdrop, rounded)
             rv.setViewVisibility(R.id.backdrop, View.VISIBLE)
         } else {
             rv.setViewVisibility(R.id.backdrop, View.GONE)
@@ -103,6 +122,20 @@ data class Theme(
     companion object {
         const val SYSTEM_RADIUS = -1
         const val CUSTOM_PREFIX = "custom-"
+
+        /** Pre-rounds a bitmap for crisp API-30 widget corners regardless of launcher clipToOutline support. */
+        fun roundBitmap(src: Bitmap, radiusPx: Float): Bitmap {
+            val w = src.width.coerceAtLeast(1)
+            val h = src.height.coerceAtLeast(1)
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            }
+            val r = radiusPx.coerceAtLeast(0f).coerceAtMost(minOf(w, h) / 2f)
+            canvas.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, paint)
+            return out
+        }
 
         fun fromJson(o: JSONObject): Theme? = try {
             Theme(
