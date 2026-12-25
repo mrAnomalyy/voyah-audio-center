@@ -121,55 +121,31 @@ data class Theme(
 
 object Themes {
 
-    const val DEFAULT_ID = "MATERIAL_YOU"
-    private const val ORANGE = 0xFFFF5629.toInt()
+    const val DEFAULT_ID = "VOYAH_OEM"
 
     private fun rgb(hex: Long) = hex.toInt()
 
     /**
-     * Eingebaute Vorlagen. Die Kennungen der ersten vier sind die Namen des
-     * früheren Enums, damit gespeicherte Einstellungen weiter gelten. Die
-     * Hersteller-Vorlagen sind Annäherungen an deren Systemwidgets.
+     * Native VOYAH H53 OEM widget presets aligned with voyah-ui-lib DESIGN_GUIDELINES.md.
      */
     val builtIn: List<Theme> = listOf(
         Theme(
-            id = "MATERIAL_YOU", name = "Material You (Pixel)", dynamic = true,
-            light = ThemeColors(rgb(0xFFE8EAF0), rgb(0xFFD0D8F0), rgb(0xFF1B1B1F), rgb(0xFF46464F), rgb(0xFF3F5AA9), rgb(0xFF3F5AA9)),
-            radiusDp = Theme.SYSTEM_RADIUS, coverRadiusDp = 16
+            id = "VOYAH_OEM", name = "VOYAH OEM",
+            light = ThemeColors(rgb(0xFF191D22), rgb(0xFF23272A), Color.WHITE, rgb(0xFFD6DCE8), Color.WHITE, rgb(0xFF0088FF)),
+            dark = ThemeColors(rgb(0xFF191D22), rgb(0xFF23272A), Color.WHITE, rgb(0xFFD6DCE8), Color.WHITE, rgb(0xFF0088FF)),
+            radiusDp = 20, coverRadiusDp = 14
         ),
         Theme(
-            id = "GLASS", name = "Glass",
-            light = ThemeColors(rgb(0x80000000), rgb(0x40FFFFFF), Color.WHITE, rgb(0xCCFFFFFF), Color.WHITE, Color.WHITE),
-            radiusDp = 24, coverRadiusDp = 16, blurBackdrop = true
+            id = "VOYAH_GLASS", name = "VOYAH Glass",
+            light = ThemeColors(rgb(0xB8090B0E), rgb(0x402C323E), Color.WHITE, rgb(0xFFD6DCE8), Color.WHITE, rgb(0xFF0088FF)),
+            dark = ThemeColors(rgb(0xB8090B0E), rgb(0x402C323E), Color.WHITE, rgb(0xFFD6DCE8), Color.WHITE, rgb(0xFF0088FF)),
+            radiusDp = 20, coverRadiusDp = 14, blurBackdrop = true
         ),
         Theme(
-            id = "AMOLED", name = "AMOLED",
-            light = ThemeColors(Color.BLACK, rgb(0xFF101010), Color.WHITE, rgb(0xFF808080), Color.WHITE, Color.WHITE),
-            radiusDp = 0, coverRadiusDp = 4
-        ),
-        Theme(
-            id = "OXYGEN", name = "OxygenOS (OnePlus, OPPO)",
-            light = ThemeColors(Color.WHITE, rgb(0xFFF2F2F2), rgb(0xFF141414), rgb(0xFF808080), rgb(0xFF141414), ORANGE),
-            dark = ThemeColors(rgb(0xFF202020), rgb(0xFF303030), rgb(0xFFF0F0F0), rgb(0xFF8A8A8A), rgb(0xFFF0F0F0), ORANGE),
-            radiusDp = Theme.SYSTEM_RADIUS, coverRadiusDp = 14
-        ),
-        Theme(
-            id = "ONE_UI", name = "One UI (Samsung)",
-            light = ThemeColors(rgb(0xFFFCFCFC), rgb(0xFFEDEDED), rgb(0xFF0A0A0A), rgb(0xFF7A7A7A), rgb(0xFF0A0A0A), rgb(0xFF0381FE)),
-            dark = ThemeColors(rgb(0xFF252525), rgb(0xFF3A3A3A), rgb(0xFFFAFAFA), rgb(0xFF9A9A9A), rgb(0xFFFAFAFA), rgb(0xFF3E91FF)),
-            radiusDp = 26, coverRadiusDp = 18
-        ),
-        Theme(
-            id = "HYPER_OS", name = "HyperOS (Xiaomi)",
-            light = ThemeColors(rgb(0xFFFFFFFF), rgb(0xFFF0F0F0), rgb(0xFF000000), rgb(0xFF8C8C8C), rgb(0xFF000000), rgb(0xFF3482FF)),
-            dark = ThemeColors(rgb(0xFF242424), rgb(0xFF363636), rgb(0xFFFFFFFF), rgb(0xFF999999), rgb(0xFFFFFFFF), rgb(0xFF3482FF)),
-            radiusDp = 28, coverRadiusDp = 16
-        ),
-        Theme(
-            id = "NOTHING", name = "Nothing OS",
-            light = ThemeColors(rgb(0xFFEDEDED), rgb(0xFFD6D6D6), rgb(0xFF1B1B1D), rgb(0xFF6E6E6E), rgb(0xFF1B1B1D), rgb(0xFFD71921)),
-            dark = ThemeColors(rgb(0xFF1B1B1D), rgb(0xFF2C2C2E), rgb(0xFFFFFFFF), rgb(0xFF8E8E93), rgb(0xFFFFFFFF), rgb(0xFFD71921)),
-            radiusDp = 22, coverRadiusDp = 10
+            id = "VOYAH_OLED", name = "VOYAH OLED",
+            light = ThemeColors(Color.BLACK, rgb(0xFF14171D), Color.WHITE, rgb(0xFFA8B2C2), Color.WHITE, rgb(0xFF0088FF)),
+            dark = ThemeColors(Color.BLACK, rgb(0xFF14171D), Color.WHITE, rgb(0xFFA8B2C2), Color.WHITE, rgb(0xFF0088FF)),
+            radiusDp = 20, coverRadiusDp = 14
         ),
     )
 

@@ -73,7 +73,6 @@ class SettingsActivity : Activity() {
             addCustomStyles(custom)
             addApps(config, apps)
             addWidgets(overridden)
-            addHelp()
         }
     }
 
