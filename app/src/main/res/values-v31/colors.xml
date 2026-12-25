@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_text_primary">@color/material_text_primary</color>
+    <color name="widget_text_secondary">@color/material_text_secondary</color>
+    <color name="widget_surface">@android:color/system_accent2_50</color>
+    <color name="widget_cover_bg">@android:color/system_accent1_100</color>
+
+    <color name="material_text_primary">@android:color/system_neutral1_900</color>
+    <color name="material_text_secondary">@android:color/system_neutral2_700</color>
+    <color name="material_button_tint">@android:color/system_accent1_600</color>
+    <color name="material_surface">@android:color/system_accent2_50</color>
+    <color name="material_cover_bg">@android:color/system_accent1_100</color>
+
+    <color name="glass_text_primary">#FFFFFFFF</color>
+    <color name="glass_text_secondary">#CCFFFFFF</color>
+    <color name="glass_button_tint">#FFFFFFFF</color>
+    <color name="glass_surface">#80000000</color>
+    <color name="glass_cover_bg">#40FFFFFF</color>
+
+    <color name="amoled_text_primary">#FFFFFFFF</color>
+    <color name="amoled_text_secondary">#FF808080</color>
+    <color name="amoled_button_tint">#FFFFFFFF</color>
+    <color name="amoled_surface">#FF000000</color>
+    <color name="amoled_cover_bg">#FF101010</color>
+
+    <!-- OxygenOS-Stil: neutrale Karte wie in den OnePlus-Einstellungen, Akzent am Gerät gemessen -->
+    <color name="oxygen_surface">#FFFFFFFF</color>
+    <color name="oxygen_cover_bg">#FFF2F2F2</color>
+    <color name="oxygen_text_primary">#FF141414</color>
+    <color name="oxygen_text_secondary">#FF808080</color>
+    <color name="oxygen_accent">#FFFF5629</color>
+
+    <!-- Material 3 app-UI colors (light theme), derived from system Material You palette -->
+    <color name="md3_primary">@android:color/system_accent1_600</color>
+    <color name="md3_on_primary">@android:color/system_accent1_0</color>
+    <color name="md3_primary_container">@android:color/system_accent1_100</color>
+    <color name="md3_on_primary_container">@android:color/system_accent1_900</color>
+    <color name="md3_secondary">@android:color/system_accent2_600</color>
+    <color name="md3_on_secondary">@android:color/system_accent2_0</color>
+    <color name="md3_secondary_container">@android:color/system_accent2_100</color>
+    <color name="md3_background">@android:color/system_neutral1_50</color>
+    <color name="md3_surface">@android:color/system_neutral1_50</color>
+    <color name="md3_on_surface">@android:color/system_neutral1_900</color>
+    <color name="md3_surface_variant">@android:color/system_neutral2_100</color>
+    <color name="md3_on_surface_variant">@android:color/system_neutral2_700</color>
+    <color name="md3_outline">@android:color/system_neutral2_500</color>
+    <color name="md3_success">#FF15803D</color>
+    <color name="md3_success_container">#FFD1FAE5</color>
+    <color name="md3_error">#FFB91C1C</color>
+    <color name="md3_error_container">#FFFEE2E2</color>
+</resources>

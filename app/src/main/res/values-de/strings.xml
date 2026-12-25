@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Media Widget</string>
+    <string name="listener_label">Media Widget Listener</string>
+
+    <string name="idle_title">Keine Wiedergabe</string>
+    <string name="idle_artist">Starte die Wiedergabe in einer Media-App</string>
+    <string name="need_permission_title">Zugriff nötig</string>
+    <string name="need_permission">Hier tippen und Zugriff auf Benachrichtigungen erlauben</string>
+    <string name="unknown_title">Unbekannter Titel</string>
+    <string name="unknown_artist">Unbekannter Interpret</string>
+
+    <string name="cover_desc">Albumcover</string>
+    <string name="play_pause_desc">Wiedergabe / Pause</string>
+    <string name="next_desc">Nächster Titel</string>
+    <string name="prev_desc">Vorheriger Titel</string>
+
+    <string name="permission_explain">Damit das Widget die aktuelle Wiedergabe einer beliebigen App (Tidal, Spotify, YouTube Music …) lesen und steuern kann, brauche ich Zugriff auf die Mitteilungszentrale. Tippe unten auf den Knopf und aktiviere „Media Widget Listener" in der Liste.</string>
+    <string name="open_settings">Berechtigung erteilen</string>
+
+    <string name="action_slot_desc">App-Aktion</string>
+    <string name="app_switcher_desc">Zu dieser App wechseln</string>
+    <string name="app_tagline">Media-Steuerung für deinen Homescreen</string>
+    <string name="global_defaults_subtitle">Gilt für neue Widgets und für alle, die dem Standard folgen.</string>
+    <string name="placed_widgets_subtitle">Tippe auf Konfigurieren, um Widget-spezifische Einstellungen zu ändern</string>
+    <string name="widget_label_fmt">Widget #%1$d</string>
+
+    <!-- Setting help / descriptions -->
+    <string name="setting_style_help">Material You = tonal aus Wallpaper · Glass = blurred Backdrop · AMOLED = pures Schwarz</string>
+    <string name="setting_actions_mode_help">Auto = polished Like/Thumbs + raw fallback · Polished only = nur erkannte · Off = Row aus</string>
+    <string name="setting_allow_raw_help">Auch Aktionen, die das Widget nicht kennt, mit dem Icon der App</string>
+    <string name="setting_progress_help">Position im Titel, nur in der grössten Widget-Grösse</string>
+    <string name="setting_cover_tap_help">Öffnet die App, die gerade spielt</string>
+
+    <string name="setting_remember">Letzte Wiedergabe merken</string>
+    <string name="setting_remember_help">Zeigt Titel und Cover weiter an, wenn die App beendet ist. Play startet sie wieder.</string>
+
+    <string name="access_title">Zugriff</string>
+    <string name="access_row">Benachrichtigungszugriff</string>
+    <string name="access_granted">Erteilt</string>
+    <string name="access_missing">Nicht erteilt. Tippen öffnet die Einstellungen.</string>
+    <string name="battery_row">Akku-Optimierung</string>
+    <string name="battery_exempt">Für diese App aus</string>
+    <string name="battery_optimised">An. Tippen, um sie für diese App auszuschalten.</string>
+    <string name="battery_explain">Manche Telefone (OnePlus, Xiaomi, Samsung) beenden Hintergrund-Apps, um Akku zu sparen. Das Widget bleibt dann stehen, bis du die App öffnest. Ist die Akku-Optimierung für Media Widget aus, passiert das nicht, und es kostet kaum Akku.</string>
+    <string name="actions_mode_auto">Automatisch</string>
+    <string name="actions_mode_polished">Nur bekannte Aktionen</string>
+    <string name="actions_mode_off">Aus</string>
+    <string name="choice_default">Standard verwenden (%1$s)</string>
+    <string name="choice_on">Ein</string>
+    <string name="choice_off">Aus</string>
+    <string name="done">Fertig</string>
+    <string name="reset_widget">Auf Standard zurücksetzen</string>
+    <string name="widget_follows_defaults">Folgt dem Standard</string>
+    <string name="widget_customised">Eigene Einstellungen</string>
+
+    <string name="custom_styles">Eigene Stile</string>
+    <string name="new_style">Stil erstellen</string>
+    <string name="new_style_help">Von einer Vorlage ausgehen, dann Farben, Ecken und Deckkraft ändern</string>
+    <string name="editor_title">Stil bearbeiten</string>
+    <string name="my_style">Mein Stil</string>
+    <string name="style_name">Name</string>
+    <string name="style_base">Vorlage übernehmen</string>
+    <string name="style_base_help">Ersetzt Farben und Form unten</string>
+    <string name="colors_title">Farben</string>
+    <string name="color_background">Hintergrund</string>
+    <string name="color_text">Titel</string>
+    <string name="color_subtext">Interpret</string>
+    <string name="color_buttons">Knöpfe</string>
+    <string name="color_play">Play-Knopf</string>
+    <string name="shape_title">Form</string>
+    <string name="opacity">Deckkraft des Hintergrunds</string>
+    <string name="radius">Eckenradius</string>
+    <string name="radius_system">Ecken vom Launcher übernehmen</string>
+    <string name="blur">Unscharfes Cover dahinter</string>
+    <string name="blur_help">Nur in der grössten Widget-Grösse</string>
+    <string name="delete_style">Stil löschen</string>
+    <string name="preview_title">Songtitel</string>
+    <string name="preview_artist">Interpret</string>
+
+    <string name="widget_bar_label">Media Widget · Leiste</string>
+    <string name="widget_card_label">Media Widget · Karte</string>
+    <string name="widget_large_label">Media Widget · Gross</string>
+    <string name="widget_bar_desc">Eine Zeile: Cover, Titel und Knöpfe. Danach frei in der Grösse ziehbar.</string>
+    <string name="widget_card_desc">Zwei Zeilen: Cover links, Titel und Knöpfe daneben.</string>
+    <string name="widget_large_desc">Grosses Cover, darunter Titel und Knöpfe.</string>
+
+    <string name="size_gallery">Alle Grössen ansehen</string>
+    <string name="size_gallery_help">Das Widget im Standard-Stil mit Beispielinhalt in jeder Grösse</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_subtitle">Welche Apps im Widget erscheinen dürfen. Anruf-Apps wie Teams sind von Haus aus ausgeschaltet.</string>
+    <string name="apps_empty">Noch keine App gesehen. Spiele etwas ab, dann erscheint sie hier.</string>
+    <string name="app_nothing_remembered">Nichts gemerkt</string>
+
+    <string name="configure_subtitle">Jede Einstellung folgt dem Standard, bis du sie hier änderst.</string>
+    <string name="use_global_defaults_help">Lass alles auf den globalen Werten (passt sich automatisch an, wenn du dort später was änderst)</string>
+    <string name="use_global_apply">Übernehmen</string>
+    <string name="customize_subtitle">Für jede Einstellung kannst du sie individuell setzen oder mit „Globalen Wert verwenden" auf den Default zurückfallen</string>
+
+    <string name="configure_title">Widget konfigurieren</string>
+    <string name="use_global_defaults">Globale Defaults verwenden</string>
+    <string name="customize">Oder individuell anpassen</string>
+    <string name="setting_style">Stil</string>
+    <string name="setting_actions_mode">App-Aktionen</string>
+    <string name="setting_allow_raw">Unbekannte Aktionen zeigen</string>
+    <string name="setting_progress">Fortschrittsbalken</string>
+    <string name="setting_cover_tap">Tipp aufs Cover öffnet die App</string>
+    <string name="inherit_global">Globalen Wert verwenden</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+
+    <string name="global_defaults">Standard für alle Widgets</string>
+    <string name="placed_widgets">Platzierte Widgets</string>
+    <string name="no_widgets_placed">Keine Widgets platziert</string>
+    <string name="reconfigure">Konfigurieren</string>
+    <string name="reset">Reset</string>
+    <string name="permission_active">Benachrichtigungszugriff: aktiv</string>
+    <string name="permission_inactive">Benachrichtigungszugriff: nicht erteilt</string>
+    <string name="help_title">Hilfe</string>
+    <string name="report_problem">Problem melden</string>
+    <string name="report_problem_help">Öffnet einen Fehlerbericht auf GitHub, Telefon, Launcher und Widget-Grössen sind schon eingetragen</string>
+    <string name="report_problem_privacy">Die App sendet nichts. Du siehst den ganzen Bericht im Browser und entscheidest dort. Er enthält die Namen deiner Media-Apps, aber keine Titel oder Interpreten.</string>
+    <string name="seek_back_desc">10 Sekunden zurück</string>
+    <string name="seek_forward_desc">30 Sekunden vor</string>
+    <string name="more_actions_desc">Weitere Aktionen</string>
+    <string name="donate">Spenden</string>
+    <string name="donate_help">Media Widget ist kostenlos und bleibt es. Gefällt es dir, kannst du hier Danke sagen.</string>
+    <string name="donate_once">Einmalig</string>
+    <string name="donate_once_help">Beliebiger Betrag über PayPal</string>
+    <string name="donate_monthly">Regelmässig</string>
+    <string name="donate_monthly_help">Wöchentlich, monatlich oder jährlich über Liberapay</string>
+</resources>

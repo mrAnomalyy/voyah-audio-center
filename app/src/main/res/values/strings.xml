@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Voyah Audio Center</string>
+    <string name="listener_label">Voyah Audio Center Listener</string>
+
+    <string name="idle_title">Nothing playing</string>
+    <string name="idle_artist">Start playback in any media app</string>
+    <string name="need_permission_title">Access needed</string>
+    <string name="need_permission">Tap here to allow notification access</string>
+    <string name="unknown_title">Unknown title</string>
+    <string name="unknown_artist">Unknown artist</string>
+
+    <string name="cover_desc">Album cover</string>
+    <string name="play_pause_desc">Play / pause</string>
+    <string name="next_desc">Next track</string>
+    <string name="prev_desc">Previous track</string>
+    <string name="seek_back_desc">Back 10 seconds</string>
+    <string name="seek_forward_desc">Forward 30 seconds</string>
+
+    <string name="permission_explain">To read and control what any app is playing (Tidal, Spotify, YouTube Music …), the widget needs notification access. Android only exposes media sessions to apps with that permission; your notifications are never read. Tap the button and enable “Media Widget Listener”.</string>
+    <string name="open_settings">Grant access</string>
+
+    <string name="action_slot_desc">App action</string>
+    <string name="more_actions_desc">More actions</string>
+    <string name="app_switcher_desc">Switch to this app</string>
+    <string name="app_tagline">Media controls for your home screen</string>
+    <string name="global_defaults_subtitle">Used by new widgets and by widgets that follow the defaults</string>
+    <string name="placed_widgets_subtitle">Tap Configure to change the settings of a single widget</string>
+    <string name="widget_label_fmt">Widget #%1$d</string>
+
+    <!-- Setting help / descriptions -->
+    <string name="setting_style_help">Material You = colours from your wallpaper · Glass = blurred cover behind · AMOLED = pure black</string>
+    <string name="setting_actions_mode_help">Auto = known actions (like, thumbs) plus the app\'s own · Polished only = known actions · Off = no action row</string>
+    <string name="setting_allow_raw_help">Also show actions the widget does not know, with the app\'s own icon</string>
+    <string name="setting_progress_help">Position in the track, largest widget size only</string>
+    <string name="setting_cover_tap_help">Opens the app that is playing</string>
+    <string name="setting_remember">Remember last playback</string>
+    <string name="setting_remember_help">Keeps title and cover on the widget after the app is closed. Play starts the app again.</string>
+
+    <string name="access_title">Access</string>
+    <string name="access_row">Notification access</string>
+    <string name="access_granted">Granted</string>
+    <string name="access_missing">Not granted. Tap to open the settings.</string>
+    <string name="battery_row">Battery optimisation</string>
+    <string name="battery_exempt">Off for this app</string>
+    <string name="battery_optimised">On. Tap to turn it off for this app.</string>
+    <string name="battery_explain">Some phones (OnePlus, Xiaomi, Samsung) stop background apps to save battery. The widget then freezes until you open the app. Turning battery optimisation off for Media Widget prevents that and costs next to no battery.</string>
+    <string name="actions_mode_auto">Automatic</string>
+    <string name="actions_mode_polished">Known actions only</string>
+    <string name="actions_mode_off">Off</string>
+    <string name="choice_default">Use default (%1$s)</string>
+    <string name="choice_on">On</string>
+    <string name="choice_off">Off</string>
+    <string name="done">Done</string>
+    <string name="reset_widget">Reset to defaults</string>
+    <string name="widget_follows_defaults">Follows the defaults</string>
+    <string name="widget_customised">Own settings</string>
+
+    <string name="custom_styles">Your styles</string>
+    <string name="new_style">Create a style</string>
+    <string name="new_style_help">Start from a built-in style, then change colours, corners and transparency</string>
+    <string name="editor_title">Edit style</string>
+    <string name="my_style">My style</string>
+    <string name="style_name">Name</string>
+    <string name="style_base">Copy from a built-in style</string>
+    <string name="style_base_help">Replaces the colours and shape below</string>
+    <string name="colors_title">Colours</string>
+    <string name="color_background">Background</string>
+    <string name="color_text">Title</string>
+    <string name="color_subtext">Artist</string>
+    <string name="color_buttons">Buttons</string>
+    <string name="color_play">Play button</string>
+    <string name="shape_title">Shape</string>
+    <string name="opacity">Background opacity</string>
+    <string name="radius">Corner radius</string>
+    <string name="radius_system">Use the launcher\'s corners</string>
+    <string name="blur">Blurred cover behind</string>
+    <string name="blur_help">Largest widget size only</string>
+    <string name="delete_style">Delete style</string>
+    <string name="preview_title">Song title</string>
+    <string name="preview_artist">Artist</string>
+
+    <string name="widget_bar_label">Voyah Audio · Bar</string>
+    <string name="widget_card_label">Voyah Audio · Card</string>
+    <string name="widget_large_label">Voyah Audio · Large</string>
+    <string name="widget_bar_desc">One row: cover, title and controls. Resize it freely afterwards.</string>
+    <string name="widget_card_desc">Two rows: cover on the left, title and controls beside it.</string>
+    <string name="widget_large_desc">Large cover with title and controls below.</string>
+
+    <string name="size_gallery">Preview all sizes</string>
+    <string name="size_gallery_help">The widget with the default style and sample content in every size</string>
+    <string name="apps_title">Apps</string>
+    <string name="apps_subtitle">Choose which apps may appear on the widget. Call apps such as Teams are off by default.</string>
+    <string name="apps_empty">No app seen yet. Play something and it will show up here.</string>
+    <string name="app_nothing_remembered">Nothing remembered</string>
+
+    <string name="configure_subtitle">Each setting follows the default until you change it here.</string>
+    <string name="use_global_defaults_help">Follow the defaults; the widget changes with them when you edit them later</string>
+    <string name="use_global_apply">Apply</string>
+    <string name="customize_subtitle">Set each option yourself, or tick “Use default” to follow the default</string>
+
+    <string name="configure_title">Configure widget</string>
+    <string name="use_global_defaults">Use the defaults</string>
+    <string name="customize">Or customise</string>
+    <string name="setting_style">Style</string>
+    <string name="setting_actions_mode">App actions</string>
+    <string name="setting_allow_raw">Show unknown actions</string>
+    <string name="setting_progress">Progress bar</string>
+    <string name="setting_cover_tap">Tap cover to open the app</string>
+    <string name="inherit_global">Use default</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+
+    <string name="global_defaults">Defaults</string>
+    <string name="placed_widgets">Placed widgets</string>
+    <string name="no_widgets_placed">No widgets placed</string>
+    <string name="reconfigure">Configure</string>
+    <string name="reset">Reset</string>
+    <string name="permission_active">Notification access: granted</string>
+    <string name="help_title">Help</string>
+    <string name="report_problem">Report a problem</string>
+    <string name="report_problem_help">Opens a bug report on GitHub with your phone, launcher and widget sizes filled in</string>
+    <string name="report_problem_privacy">Nothing is sent by the app. You see the whole report in the browser and decide there. It contains the names of your media apps, but no titles or artists.</string>
+    <string name="permission_inactive">Notification access: not granted</string>
+    <string name="donate">Donate</string>
+    <string name="donate_help">Media Widget is free and stays free. If you like it, you can say thanks here.</string>
+    <string name="donate_once">Once</string>
+    <string name="donate_once_help">Any amount via PayPal</string>
+    <string name="donate_monthly">Regularly</string>
+    <string name="donate_monthly_help">Weekly, monthly or yearly via Liberapay</string>
+</resources>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_text_primary">@color/material_text_primary</color>
+    <color name="widget_text_secondary">@color/material_text_secondary</color>
+    <color name="widget_surface">#FFE8EAF0</color>
+    <color name="widget_cover_bg">#FFD0D8F0</color>
+
+    <color name="material_text_primary">#FF1B1B1F</color>
+    <color name="material_text_secondary">#FF46464F</color>
+    <color name="material_button_tint">#FF3F5AA9</color>
+    <color name="material_surface">#FFE8EAF0</color>
+    <color name="material_cover_bg">#FFD0D8F0</color>
+
+    <color name="glass_text_primary">#FFFFFFFF</color>
+    <color name="glass_text_secondary">#CCFFFFFF</color>
+    <color name="glass_button_tint">#FFFFFFFF</color>
+    <color name="glass_surface">#80000000</color>
+    <color name="glass_cover_bg">#40FFFFFF</color>
+
+    <color name="amoled_text_primary">#FFFFFFFF</color>
+    <color name="amoled_text_secondary">#FF808080</color>
+    <color name="amoled_button_tint">#FFFFFFFF</color>
+    <color name="amoled_surface">#FF000000</color>
+    <color name="amoled_cover_bg">#FF101010</color>
+
+    <color name="oxygen_surface">#FFFFFFFF</color>
+    <color name="oxygen_cover_bg">#FFF2F2F2</color>
+    <color name="oxygen_text_primary">#FF141414</color>
+    <color name="oxygen_text_secondary">#FF808080</color>
+    <color name="oxygen_accent">#FFFF5629</color>
+
+    <!-- Static M3 fallback palette for Android 11 (API 30) -->
+    <color name="md3_primary">#FF5B8DEF</color>
+    <color name="md3_on_primary">#FFFFFFFF</color>
+    <color name="md3_primary_container">#FFDCE6FF</color>
+    <color name="md3_on_primary_container">#FF0E2556</color>
+    <color name="md3_secondary">#FF565E71</color>
+    <color name="md3_on_secondary">#FFFFFFFF</color>
+    <color name="md3_secondary_container">#FFDAE2F9</color>
+    <color name="md3_background">#FFF8F9FC</color>
+    <color name="md3_surface">#FFF8F9FC</color>
+    <color name="md3_on_surface">#FF1A1C20</color>
+    <color name="md3_surface_variant">#FFE2E5EE</color>
+    <color name="md3_on_surface_variant">#FF454954</color>
+    <color name="md3_outline">#FF757985</color>
+    <color name="md3_success">#FF15803D</color>
+    <color name="md3_success_container">#FFD1FAE5</color>
+    <color name="md3_error">#FFB91C1C</color>
+    <color name="md3_error_container">#FFFEE2E2</color>
+</resources>

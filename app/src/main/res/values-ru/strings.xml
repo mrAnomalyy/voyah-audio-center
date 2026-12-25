@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Voyah Audio Center</string>
+    <string name="listener_label">Служба медиа Voyah Audio Center</string>
+
+    <string name="idle_title">Ничего не играет</string>
+    <string name="idle_artist">Запустите любой плеер или Bluetooth-аудио</string>
+    <string name="need_permission_title">Нужен доступ</string>
+    <string name="need_permission">Нажмите, чтобы разрешить доступ к уведомлениям</string>
+    <string name="unknown_title">Без названия</string>
+    <string name="unknown_artist">Неизвестный исполнитель</string>
+
+    <string name="cover_desc">Обложка альбома</string>
+    <string name="play_pause_desc">Воспроизведение / пауза</string>
+    <string name="next_desc">Следующий трек</string>
+    <string name="prev_desc">Предыдущий трек</string>
+    <string name="seek_back_desc">Назад 10 сек</string>
+    <string name="seek_forward_desc">Вперёд 30 сек</string>
+
+    <string name="permission_explain">Чтобы читать и управлять любым медиапотоком (Яндекс Музыка, Apple Music, AIMP, BT, USB…), нужен доступ к уведомлениям. Android отдаёт MediaSession только приложениям с этим разрешением; сами тексты уведомлений не читаются.</string>
+    <string name="open_settings">Выдать доступ</string>
+
+    <string name="action_slot_desc">Действие плеера</string>
+    <string name="more_actions_desc">Ещё действия</string>
+    <string name="app_switcher_desc">Переключиться на этот источник</string>
+    <string name="app_tagline">Универсальный аудиоцентр автомобиля</string>
+    <string name="global_defaults_subtitle">Для новых виджетов и тех, что используют общие настройки</string>
+    <string name="placed_widgets_subtitle">Нажмите Настроить, чтобы изменить отдельный виджет</string>
+    <string name="widget_label_fmt">Виджет #%1$d</string>
+
+    <string name="setting_style_help">Material You = системная палитра · Glass = размытая обложка · AMOLED = чёрный</string>
+    <string name="setting_actions_mode_help">Авто = известные и кастомные действия · Только известные · Выкл</string>
+    <string name="setting_allow_raw_help">Показывать неизвестные действия с иконкой плеера</string>
+    <string name="setting_progress_help">Полоса прогресса в большом виджете</string>
+    <string name="setting_cover_tap_help">Открывает Voyah Audio Center или исходный плеер</string>
+    <string name="setting_remember">Помнить последний трек</string>
+    <string name="setting_remember_help">Сохраняет название и обложку после закрытия плеера. Play перезапустит его.</string>
+
+    <string name="access_title">Доступы</string>
+    <string name="access_row">Доступ к уведомлениям</string>
+    <string name="access_granted">Выдан</string>
+    <string name="access_missing">Не выдан. Нажмите, чтобы открыть настройки.</string>
+    <string name="battery_row">Оптимизация батареи</string>
+    <string name="battery_exempt">Отключена</string>
+    <string name="battery_optimised">Включена. Нажмите, чтобы отключить.</string>
+    <string name="battery_explain">Некоторые оболочки останавливают фоновые приложения. Отключение оптимизации помогает виджету не засыпать.</string>
+    <string name="actions_mode_auto">Автоматически</string>
+    <string name="actions_mode_polished">Только известные</string>
+    <string name="actions_mode_off">Выкл</string>
+    <string name="choice_default">По умолчанию (%1$s)</string>
+    <string name="choice_on">Вкл</string>
+    <string name="choice_off">Выкл</string>
+    <string name="done">Готово</string>
+    <string name="reset_widget">Сбросить</string>
+    <string name="widget_follows_defaults">По умолчанию</string>
+    <string name="widget_customised">Свои настройки</string>
+
+    <string name="custom_styles">Свои стили</string>
+    <string name="new_style">Создать стиль</string>
+    <string name="new_style_help">Выберите основу и настройте цвета, скругление и прозрачность</string>
+    <string name="editor_title">Редактор стиля</string>
+    <string name="my_style">Мой стиль</string>
+    <string name="style_name">Название</string>
+    <string name="style_base">Скопировать из стиля</string>
+    <string name="style_base_help">Заменит цвета и форму ниже</string>
+    <string name="colors_title">Цвета</string>
+    <string name="color_background">Фон</string>
+    <string name="color_text">Заголовок</string>
+    <string name="color_subtext">Исполнитель</string>
+    <string name="color_buttons">Кнопки</string>
+    <string name="color_play">Кнопка Play</string>
+    <string name="shape_title">Форма</string>
+    <string name="opacity">Прозрачность фона</string>
+    <string name="radius">Скругление углов</string>
+    <string name="radius_system">Как у лаунчера</string>
+    <string name="blur">Размытая обложка на фоне</string>
+    <string name="blur_help">Для большого размера виджета</string>
+    <string name="delete_style">Удалить стиль</string>
+    <string name="preview_title">Название трека</string>
+    <string name="preview_artist">Исполнитель</string>
+
+    <string name="widget_bar_label">Voyah Audio · Полоска</string>
+    <string name="widget_card_label">Voyah Audio · Карточка</string>
+    <string name="widget_large_label">Voyah Audio · Большой</string>
+    <string name="widget_bar_desc">Одна строка: обложка, трек и управление. Свободно масштабируется.</string>
+    <string name="widget_card_desc">Две строки: обложка слева, трек и кнопки справа.</string>
+    <string name="widget_large_desc">Крупная обложка, прогресс и полное управление.</string>
+
+    <string name="size_gallery">Предпросмотр размеров</string>
+    <string name="size_gallery_help">Показать виджет во всех доступных размерах</string>
+    <string name="apps_title">Источники</string>
+    <string name="apps_subtitle">Выберите, какие приложения показывать. Звонки скрыты по умолчанию.</string>
+    <string name="apps_empty">Источники появятся после запуска любого плеера.</string>
+    <string name="app_nothing_remembered">Нет сохранённого трека</string>
+
+    <string name="configure_subtitle">Каждая опция наследуется из общих настроек, пока не изменена.</string>
+    <string name="use_global_defaults_help">Использовать общие настройки</string>
+    <string name="use_global_apply">Применить</string>
+    <string name="customize_subtitle">Задайте параметры вручную или включите «По умолчанию»</string>
+
+    <string name="configure_title">Настройка виджета</string>
+    <string name="use_global_defaults">Общие настройки</string>
+    <string name="customize">Настроить вручную</string>
+    <string name="setting_style">Стиль</string>
+    <string name="setting_actions_mode">Действия плеера</string>
+    <string name="setting_allow_raw">Неизвестные действия</string>
+    <string name="setting_progress">Полоса прогресса</string>
+    <string name="setting_cover_tap">Тап по обложке открывает плеер</string>
+    <string name="inherit_global">По умолчанию</string>
+    <string name="cancel">Отмена</string>
+    <string name="save">Сохранить</string>
+
+    <string name="global_defaults">Общие настройки</string>
+    <string name="placed_widgets">Размещённые виджеты</string>
+    <string name="no_widgets_placed">Виджеты не размещены</string>
+    <string name="reconfigure">Настроить</string>
+    <string name="reset">Сбросить</string>
+    <string name="permission_active">Доступ к уведомлениям: выдан</string>
+    <string name="help_title">Помощь</string>
+    <string name="report_problem">Сообщить о проблеме</string>
+    <string name="report_problem_help">Открывает страницу issue</string>
+    <string name="report_problem_privacy">Данные отправляются только вами вручную.</string>
+    <string name="permission_inactive">Доступ к уведомлениям: не выдан</string>
+    <string name="donate">Поддержать</string>
+    <string name="donate_help">Открытый проект</string>
+    <string name="donate_once">Разово</string>
+    <string name="donate_once_help">Разовая поддержка</string>
+    <string name="donate_monthly">Регулярно</string>
+    <string name="donate_monthly_help">Регулярная поддержка</string>
+</resources>

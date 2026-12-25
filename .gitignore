@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+app/build/
+dist/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+*.iml
+.idea/
+captures/
+.cxx/
+local.properties
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Signing — keystore + creds NEVER in repo
+keystore.properties
+*.jks
+*.keystore
