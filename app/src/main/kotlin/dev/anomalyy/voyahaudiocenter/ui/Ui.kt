@@ -16,21 +16,22 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import dev.anomalyy.voyahlibui.R as LibR
-import dev.anomalyy.voyahlibui.oled.VoyahOledToggleRow
 import dev.anomalyy.voyahlibui.oem.VoyahOemCard
 import dev.anomalyy.voyahlibui.oem.VoyahOemHeader
 import dev.anomalyy.voyahlibui.oem.VoyahOemPickerDialog
+import dev.anomalyy.voyahlibui.oem.VoyahOemSegmentBar
 import dev.anomalyy.voyahlibui.oem.VoyahOemSettingsRow
+import dev.anomalyy.voyahlibui.oem.VoyahOemSwitchRow
 import dev.anomalyy.voyahlibui.oem.VoyahOemTokens
 
 /**
- * Thin Kotlin DSL adapter over `dev.anomalyy.voyahlibui` (`v0.2.1`) components:
- *  - `VoyahOemHeader`
- *  - `VoyahOemCard`
- *  - `VoyahOemSettingsRow`
- *  - `VoyahOledToggleRow`
+ * Kotlin DSL adapter over `dev.anomalyy.voyahlibui` (`v0.2.2`) matching native `com.voyah.car` ("Машина"):
+ *  - `flatGroup { ... }` for true-black `#000000` settings screens with `1dp` hairline dividers
+ *  - `card { ... }` (`VoyahOemCard`) for sub-pages/editors
+ *  - `VoyahOemSwitchRow` (`22sp`/`18sp`, `72dp` switch, `SWITCH_START`/`SWITCH_END`, icons & dividers)
+ *  - `VoyahOemSettingsRow` (`22sp`/`18sp`, value text, chevron, dividers)
+ *  - `VoyahOemSegmentBar` (`STYLE_PILL`)
  *  - `VoyahOemPickerDialog`
- *  - `voyah_oem_pill_btn_primary` / `voyah_oem_pill_btn_secondary`
  */
 class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Boolean = true) {
     val dark = true
@@ -90,20 +91,20 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
             setPadding(dp(16), dp(12), dp(24), dp(8))
         }
 
-    fun section(t: String) = TextView(ctx).apply {
+    fun section(t: String, horizontalPadDp: Int = 24) = TextView(ctx).apply {
         text = t
-        textSize = 16f
+        textSize = 20f
         typeface = VoyahOemTokens.regularTypeface()
         setTextColor(subtle)
-        setPadding(dp(40), dp(22), dp(40), dp(10))
+        setPadding(dp(horizontalPadDp), dp(20), dp(horizontalPadDp), dp(10))
     }
 
-    fun footnote(t: String) = TextView(ctx).apply {
+    fun footnote(t: String, horizontalPadDp: Int = 24) = TextView(ctx).apply {
         text = t
-        textSize = 15f
+        textSize = 18f
         typeface = VoyahOemTokens.regularTypeface()
         setTextColor(0xFF808A99.toInt())
-        setPadding(dp(40), dp(10), dp(40), dp(4))
+        setPadding(dp(horizontalPadDp), dp(12), dp(horizontalPadDp), dp(4))
     }
 
     fun value(t: String) = TextView(ctx).apply {
@@ -120,6 +121,18 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
         pills.forEach { addView(it) }
     }
 
+    /** Flat true-black `#000000` group matching native `com.voyah.car` ("Машина") settings. */
+    fun flatGroup(build: CardBuilder.() -> Unit): View {
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.TRANSPARENT)
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        }
+        CardBuilder(this, box, flat = true).build()
+        return box
+    }
+
+    /** Rounded `#14171D` card for sub-pages and editors. */
     fun card(build: CardBuilder.() -> Unit): View {
         val oemCard = VoyahOemCard(ctx).apply {
             setShowDividers(true)
@@ -129,11 +142,15 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
                 rightMargin = dp(32)
             }
         }
-        CardBuilder(this, oemCard).build()
+        CardBuilder(this, oemCard, flat = false).build()
         return oemCard
     }
 
-    class CardBuilder(private val ui: Ui, private val box: VoyahOemCard) {
+    class CardBuilder(
+        private val ui: Ui,
+        private val box: LinearLayout,
+        private val flat: Boolean
+    ) {
 
         fun row(
             title: String,
@@ -142,6 +159,7 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
             iconDrawable: Drawable? = null,
             endText: String? = null,
             chevron: Boolean = false,
+            showDivider: Boolean = flat,
             onClick: (() -> Unit)? = null,
         ): VoyahOemSettingsRow {
             val row = VoyahOemSettingsRow(box.context).apply {
@@ -151,7 +169,7 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
                 if (iconDrawable != null) setIconDrawable(iconDrawable)
                 if (!endText.isNullOrBlank()) setValueText(endText)
                 setShowChevron(chevron)
-                setShowDivider(false) // VoyahOemCard manages dividers cleanly
+                setShowDivider(showDivider)
                 if (onClick != null) setOnClickListener { onClick() }
             }
             box.addView(row)
@@ -163,12 +181,16 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
             subtitle: String? = null,
             iconDrawable: Drawable? = null,
             checked: Boolean,
+            switchGravity: Int = VoyahOemSwitchRow.SWITCH_START,
+            showDivider: Boolean = flat,
             onToggle: (Boolean) -> Unit,
-        ): VoyahOledToggleRow {
-            val row = VoyahOledToggleRow(box.context).apply {
+        ): VoyahOemSwitchRow {
+            val row = VoyahOemSwitchRow(box.context).apply {
+                setSwitchGravity(switchGravity)
                 setTitle(title)
                 if (!subtitle.isNullOrBlank()) setSubtitle(subtitle)
                 if (iconDrawable != null) setIconDrawable(iconDrawable)
+                setShowDivider(showDivider)
                 setCheckedSilently(checked)
                 setOnCheckedChangeListener { _, isChecked -> onToggle(isChecked) }
             }
@@ -176,34 +198,40 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
             return row
         }
 
-        fun statusRow(
+        fun segmentRow(
             title: String,
-            subtitle: String? = null,
-            dotColor: Int,
-            chevron: Boolean = false,
-            onClick: (() -> Unit)? = null,
+            labels: List<String>,
+            selectedIndex: Int,
+            showDivider: Boolean = flat,
+            onPick: (Int) -> Unit,
         ): View {
-            val wrapper = LinearLayout(box.context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+            val col = LinearLayout(box.context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(18))
             }
-            val row = VoyahOemSettingsRow(box.context).apply {
-                setTitle(title)
-                if (!subtitle.isNullOrBlank()) setDescription(subtitle)
-                setShowChevron(chevron)
-                setShowDivider(false)
-                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+            col.addView(TextView(box.context).apply {
+                text = title
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+                typeface = VoyahOemTokens.regularTypeface()
+                setTextColor(ui.text)
+                setPadding(0, 0, 0, ui.dp(12))
+            })
+            val bar = VoyahOemSegmentBar(box.context).apply {
+                setStyle(VoyahOemSegmentBar.STYLE_PILL)
+                setOptions(labels.map { VoyahOemSegmentBar.Option(it) })
+                if (selectedIndex in labels.indices) setSelectedIndex(selectedIndex)
+                setOnOptionSelectedListener { idx, _ -> onPick(idx) }
             }
-            val dot = ui.dot(dotColor).apply {
-                layoutParams = LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply {
-                    rightMargin = ui.dp(24)
-                }
+            col.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            if (showDivider) {
+                col.addView(View(box.context).apply {
+                    setBackgroundColor(0x1FFFFFFF)
+                }, LinearLayout.LayoutParams(MATCH_PARENT, ui.dp(1)).apply {
+                    topMargin = ui.dp(18)
+                })
             }
-            wrapper.addView(row)
-            wrapper.addView(dot)
-            if (onClick != null) wrapper.setOnClickListener { onClick() }
-            box.addView(wrapper)
-            return wrapper
+            box.addView(col)
+            return col
         }
 
         fun content(v: View) {

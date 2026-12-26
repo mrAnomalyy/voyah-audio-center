@@ -3,16 +3,14 @@ package dev.anomalyy.voyahaudiocenter
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
-import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import dev.anomalyy.voyahlibui.R as LibR
 import dev.anomalyy.voyahlibui.oem.VoyahOemNavRail
+import dev.anomalyy.voyahlibui.oem.VoyahOemSwitchRow
 import dev.anomalyy.voyahlibui.oem.VoyahOemTokens
 import dev.anomalyy.voyahaudiocenter.ui.Ui
 import kotlinx.coroutines.CoroutineScope
@@ -23,11 +21,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Settings screen powered by `voyah-ui-lib` (`v0.2.1`) with native left `VoyahOemNavRail`:
- *  - General (`Доступы` + `Общие настройки`)
- *  - Styles (`Свои стили` + `Предпросмотр размеров`)
- *  - Sources (`Источники` app whitelist/blacklist)
- *  - Widgets (`Размещённые виджеты`)
+ * Native VOYAH `com.voyah.car` ("Машина") style settings screen using `voyah-ui-lib` (`v0.2.2`):
+ *  - Full-height left `VoyahOemNavRail` (`STYLE_SIDEBAR`, no top header bar)
+ *  - Flat true-black `#000000` right content pane with `1dp` hairline dividers
+ *  - `VoyahOemSwitchRow` (`SWITCH_START` in General, `SWITCH_END` with app icon in Sources)
+ *  - Inline `VoyahOemSegmentBar` (`STYLE_PILL`) for multi-choice options
  */
 class SettingsActivity : Activity() {
 
@@ -53,27 +51,21 @@ class SettingsActivity : Activity() {
         ui = Ui(this)
 
         val rootFrame = FrameLayout(this)
-        // Expose rootFrame as ui.rootHost for VoyahOemPickerDialog
         try {
             val field = Ui::class.java.getDeclaredField("rootHost")
             field.isAccessible = true
             field.set(ui, rootFrame)
         } catch (_: Exception) {}
 
-        val pageCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-        }
-        pageCol.addView(ui.title(getString(R.string.app_name)) { finish() })
-
         val split = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         }
 
         navRail = VoyahOemNavRail(this).apply {
             setStyle(VoyahOemNavRail.STYLE_SIDEBAR)
             setShowRightDivider(true)
+            setPadding(0, ui.dp(24), 0, ui.dp(24))
             setItems(
                 listOf(
                     VoyahOemNavRail.NavItem(TAB_GENERAL, LibR.drawable.voyah_ic_settings_gear, getString(R.string.tab_general)),
@@ -87,15 +79,13 @@ class SettingsActivity : Activity() {
                 selectedTabId = item.id
                 renderActiveTab()
             }
-            layoutParams = LinearLayout.LayoutParams(ui.dp(240), MATCH_PARENT).apply {
-                leftMargin = ui.dp(16)
-            }
+            layoutParams = LinearLayout.LayoutParams(ui.dp(264), MATCH_PARENT)
         }
         split.addView(navRail)
 
         contentList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, ui.dp(24))
+            setPadding(ui.dp(12), ui.dp(16), ui.dp(36), ui.dp(32))
         }
         val scroll = ScrollView(this).apply {
             addView(contentList)
@@ -103,8 +93,7 @@ class SettingsActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)
         }
         split.addView(scroll)
-        pageCol.addView(split)
-        rootFrame.addView(pageCol)
+        rootFrame.addView(split)
         setContentView(rootFrame)
     }
 
@@ -149,7 +138,7 @@ class SettingsActivity : Activity() {
             }
             TAB_STYLES -> {
                 addCustomStyles(data.custom)
-                addSizeGalleryCard()
+                addSizeGallerySection()
             }
             TAB_SOURCES -> addApps(data.config, data.apps)
             TAB_WIDGETS -> addWidgets(data.overridden)
@@ -189,12 +178,11 @@ class SettingsActivity : Activity() {
 
     private fun addAccess() {
         val on = MediaState.listenerEnabled(this)
-        contentList.addView(ui.section(getString(R.string.access_title)))
-        contentList.addView(ui.card {
-            statusRow(
+        contentList.addView(ui.flatGroup {
+            row(
                 title = getString(R.string.access_row),
                 subtitle = getString(if (on) R.string.access_granted else R.string.access_missing),
-                dotColor = if (on) Color.rgb(52, 199, 89) else Color.rgb(255, 69, 58),
+                endText = getString(if (on) R.string.choice_on else R.string.choice_off),
                 chevron = true
             ) { startActivity(MediaState.listenerSettingsIntent(this@SettingsActivity)) }
         })
@@ -202,8 +190,7 @@ class SettingsActivity : Activity() {
     }
 
     private fun addDefaults(config: WidgetConfig, themes: List<Theme>) {
-        contentList.addView(ui.section(getString(R.string.global_defaults)))
-        contentList.addView(ui.card {
+        contentList.addView(ui.flatGroup {
             row(getString(R.string.setting_style), endText = config.theme.name, chevron = true) {
                 ui.choose(
                     R.string.setting_style,
@@ -218,23 +205,12 @@ class SettingsActivity : Activity() {
                     }
                 }
             }
-            row(
-                getString(R.string.setting_actions_mode),
-                endText = getString(config.appActionsMode.labelRes),
-                chevron = true
-            ) {
-                ui.choose(
-                    R.string.setting_actions_mode,
-                    AppActionsMode.entries.map { getString(it.labelRes) },
-                    config.appActionsMode.ordinal,
-                    R.string.cancel
-                ) {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { repo.writeGlobalActionsMode(AppActionsMode.entries[it]) }
-                        MediaWidgetProvider.requestUpdate(this@SettingsActivity)
-                        loadAndRender()
-                    }
-                }
+            segmentRow(
+                title = getString(R.string.setting_actions_mode),
+                labels = AppActionsMode.entries.map { getString(it.labelRes) },
+                selectedIndex = config.appActionsMode.ordinal
+            ) { idx ->
+                saveInPlace { repo.writeGlobalActionsMode(AppActionsMode.entries[idx]) }
             }
             toggle(this, R.string.setting_allow_raw, R.string.setting_allow_raw_help, config.appActionsAllowRaw) {
                 repo.writeGlobalActionsRaw(it)
@@ -253,14 +229,19 @@ class SettingsActivity : Activity() {
     }
 
     private fun toggle(card: Ui.CardBuilder, title: Int, help: Int, current: Boolean, write: suspend (Boolean) -> Unit) {
-        card.toggleRow(getString(title), getString(help), checked = current) { newVal ->
+        card.toggleRow(
+            title = getString(title),
+            subtitle = getString(help),
+            checked = current,
+            switchGravity = VoyahOemSwitchRow.SWITCH_START
+        ) { newVal ->
             saveInPlace { write(newVal) }
         }
     }
 
     private fun addCustomStyles(custom: List<Theme>) {
         contentList.addView(ui.section(getString(R.string.custom_styles)))
-        contentList.addView(ui.card {
+        contentList.addView(ui.flatGroup {
             for (t in custom) {
                 row(t.name, chevron = true) {
                     startActivity(
@@ -275,9 +256,8 @@ class SettingsActivity : Activity() {
         })
     }
 
-    private fun addSizeGalleryCard() {
-        contentList.addView(ui.section(getString(R.string.size_gallery)))
-        contentList.addView(ui.card {
+    private fun addSizeGallerySection() {
+        contentList.addView(ui.flatGroup {
             row(getString(R.string.size_gallery), getString(R.string.size_gallery_help), chevron = true) {
                 startActivity(Intent(this@SettingsActivity, SizeGalleryActivity::class.java))
             }
@@ -286,7 +266,7 @@ class SettingsActivity : Activity() {
 
     private fun addApps(config: WidgetConfig, apps: List<AppRow>) {
         contentList.addView(ui.section(getString(R.string.apps_title)))
-        contentList.addView(ui.card {
+        contentList.addView(ui.flatGroup {
             if (apps.isEmpty()) {
                 row(getString(R.string.apps_empty))
             } else {
@@ -296,7 +276,8 @@ class SettingsActivity : Activity() {
                         title = app.label,
                         subtitle = app.lastTitle ?: getString(R.string.app_nothing_remembered),
                         iconDrawable = app.icon,
-                        checked = visible
+                        checked = visible,
+                        switchGravity = VoyahOemSwitchRow.SWITCH_END
                     ) { newVal -> saveInPlace { repo.writeAppVisible(app.pkg, newVal) } }
                 }
             }
@@ -306,21 +287,21 @@ class SettingsActivity : Activity() {
 
     private fun addWidgets(overridden: Map<Int, Boolean>) {
         contentList.addView(ui.section(getString(R.string.placed_widgets)))
-        if (overridden.isEmpty()) {
-            contentList.addView(ui.card { row(getString(R.string.no_widgets_placed)) })
-            return
-        }
-        contentList.addView(ui.card {
-            for ((id, custom) in overridden) {
-                row(
-                    title = getString(R.string.widget_label_fmt, id),
-                    subtitle = getString(if (custom) R.string.widget_customised else R.string.widget_follows_defaults),
-                    chevron = true
-                ) {
-                    startActivity(
-                        Intent(this@SettingsActivity, ConfigureActivity::class.java)
-                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                    )
+        contentList.addView(ui.flatGroup {
+            if (overridden.isEmpty()) {
+                row(getString(R.string.no_widgets_placed))
+            } else {
+                for ((id, custom) in overridden) {
+                    row(
+                        title = getString(R.string.widget_label_fmt, id),
+                        subtitle = getString(if (custom) R.string.widget_customised else R.string.widget_follows_defaults),
+                        chevron = true
+                    ) {
+                        startActivity(
+                            Intent(this@SettingsActivity, ConfigureActivity::class.java)
+                                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                        )
+                    }
                 }
             }
         })
