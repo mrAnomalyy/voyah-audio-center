@@ -183,20 +183,27 @@ class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Bool
             chevron: Boolean = false,
             onClick: (() -> Unit)? = null,
         ): View {
-            val row = row(
-                title = title,
-                subtitle = subtitle,
-                chevron = chevron,
-                onClick = onClick
-            )
-            // Keep dot indicator crisp inside end value slot
-            val dot = ui.dot(dotColor)
-            val insertIdx = (row.childCount - if (chevron) 1 else 0).coerceAtLeast(1)
-            row.addView(dot, insertIdx, LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply {
-                leftMargin = ui.dp(12)
-                rightMargin = ui.dp(8)
-            })
-            return row
+            val wrapper = LinearLayout(box.context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val row = VoyahOemSettingsRow(box.context).apply {
+                setTitle(title)
+                if (!subtitle.isNullOrBlank()) setDescription(subtitle)
+                setShowChevron(chevron)
+                setShowDivider(false)
+                layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+            }
+            val dot = ui.dot(dotColor).apply {
+                layoutParams = LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply {
+                    rightMargin = ui.dp(24)
+                }
+            }
+            wrapper.addView(row)
+            wrapper.addView(dot)
+            if (onClick != null) wrapper.setOnClickListener { onClick() }
+            box.addView(wrapper)
+            return wrapper
         }
 
         fun content(v: View) {

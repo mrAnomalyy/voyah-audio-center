@@ -745,7 +745,8 @@ class MainActivity : Activity() {
             }
             clipToOutline = true
             if (cover != null) {
-                setImageBitmap(cover)
+                val rounded = try { Theme.roundBitmap(cover, minOf(cover.width, cover.height) / 2f) } catch (_: Throwable) { cover }
+                setImageBitmap(rounded)
                 clearColorFilter()
             } else {
                 setImageResource(R.drawable.ic_music)
@@ -766,7 +767,8 @@ class MainActivity : Activity() {
             background = roundedRect(VoyahOemTokens.COLOR_DIALOG_BG, radiusPx)
             clipToOutline = true
             if (cover != null) {
-                setImageBitmap(cover)
+                val rounded = try { Theme.roundBitmap(cover, minOf(cover.width, cover.height) / 2f) } catch (_: Throwable) { cover }
+                setImageBitmap(rounded)
                 clearColorFilter()
             } else {
                 setImageResource(R.drawable.ic_music)

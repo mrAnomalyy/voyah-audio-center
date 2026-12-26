@@ -37,6 +37,10 @@ android {
         viewBinding = false
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     // Kein verschlüsselter Google-Block mit Abhängigkeitsdaten in der APK:
     // F-Droid und IzzyOnDroid lehnen ihn ab, weil ihn nur Google lesen kann.
     dependenciesInfo {

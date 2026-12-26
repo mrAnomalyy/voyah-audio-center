@@ -167,6 +167,10 @@ object MediaSessionTracker {
         MediaWidgetProvider.requestUpdate(ctx)
     }
 
+    internal fun setSnapshotForTesting(snapshot: ProxySnapshot) {
+        _stateFlow.value = snapshot
+    }
+
     fun playPause(ctx: Context, targetPkg: String? = null) {
         val pkg = targetPkg ?: _stateFlow.value.active?.pkg ?: return
         val controller = findLiveController(ctx, pkg)
