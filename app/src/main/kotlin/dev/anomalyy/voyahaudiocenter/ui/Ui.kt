@@ -2,13 +2,9 @@ package dev.anomalyy.voyahaudiocenter.ui
 
 import android.app.Activity
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
-import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -16,68 +12,38 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.RadioButton
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
-import dev.anomalyy.voyahaudiocenter.R
+import dev.anomalyy.voyahlibui.R as LibR
+import dev.anomalyy.voyahlibui.oled.VoyahOledToggleRow
+import dev.anomalyy.voyahlibui.oem.VoyahOemCard
+import dev.anomalyy.voyahlibui.oem.VoyahOemHeader
+import dev.anomalyy.voyahlibui.oem.VoyahOemPickerDialog
+import dev.anomalyy.voyahlibui.oem.VoyahOemSettingsRow
+import dev.anomalyy.voyahlibui.oem.VoyahOemTokens
 
 /**
- * VOYAH H53 OLED & OEM UI building blocks aligned with `voyah-ui-lib/DESIGN_GUIDELINES.md`:
- *  - True black OLED canvas (#FF000000), card surface (#FF14171D), dialog surface (#FF23272A)
- *  - VOYAH Electric Blue accent (#FF0088FF)
- *  - Zero-Stroke Rule (no `<stroke>` borders anywhere)
- *  - Zero-Checkbox Rule (`Switch` only, 56x32dp)
- *  - System `sans-serif` Regular typography (no bold / sans-serif-medium)
- *  - Vector icons only (no raw Unicode chevrons/checkmarks)
+ * Thin Kotlin DSL adapter over `dev.anomalyy.voyahlibui` (`v0.2.1`) components:
+ *  - `VoyahOemHeader`
+ *  - `VoyahOemCard`
+ *  - `VoyahOemSettingsRow`
+ *  - `VoyahOledToggleRow`
+ *  - `VoyahOemPickerDialog`
+ *  - `voyah_oem_pill_btn_primary` / `voyah_oem_pill_btn_secondary`
  */
-class Ui(private val ctx: Context, forceDark: Boolean = true) {
+class Ui(private val ctx: Context, @Suppress("UNUSED_PARAMETER") forceDark: Boolean = true) {
     val dark = true
 
-    val bg = 0xFF000000.toInt()
-    val card = 0xFF14171D.toInt()
-    val dialogBg = 0xFF23272A.toInt()
-    val text = 0xFFFFFFFF.toInt()
+    val bg = VoyahOemTokens.COLOR_SCREEN_BG
+    val card = VoyahOemCard.DEFAULT_CARD_COLOR
+    val dialogBg = VoyahOemTokens.COLOR_DIALOG_BG
+    val text = VoyahOemTokens.COLOR_TEXT_PRIMARY
     val subtle = 0xFF9AA3B2.toInt()
-    val divider = 0x1FFFFFFF
-    val ripple = 0x26FFFFFF
+    val accent = VoyahOemTokens.COLOR_TILE_ACTIVE
 
-    val accent: Int = 0xFF0088FF.toInt()
-    private val offTrack = 0xFF3A3F47.toInt()
-
-    private val checkedStates = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-
-    /** Zero-stroke VOYAH Switch (56×32dp track, 26×26dp white oval thumb via LayerDrawable inset). */
-    fun switch(on: Boolean) = Switch(ctx).apply {
-        isChecked = on
-        isClickable = false
-        isFocusable = false
-        trackDrawable = GradientDrawable().apply {
-            cornerRadius = dp(16).toFloat()
-            setSize(dp(56), dp(32))
-            color = ColorStateList(checkedStates, intArrayOf(accent, offTrack))
-        }
-        val oval = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setSize(dp(26), dp(26))
-            setColor(Color.WHITE)
-        }
-        thumbDrawable = LayerDrawable(arrayOf(oval)).apply {
-            setLayerInset(0, dp(3), dp(3), dp(3), dp(3))
-        }
-        thumbTintList = null
-        trackTintList = null
-    }
-
-    fun radio(on: Boolean) = RadioButton(ctx).apply {
-        isChecked = on
-        isClickable = false
-        isFocusable = false
-        buttonTintList = ColorStateList(checkedStates, intArrayOf(accent, subtle))
-    }
+    lateinit var rootHost: FrameLayout
+        private set
 
     fun page(activity: Activity): LinearLayout {
         activity.actionBar?.hide()
@@ -109,14 +75,41 @@ class Ui(private val ctx: Context, forceDark: Boolean = true) {
                 insets
             }
         }
+        rootHost = frame
         activity.setContentView(frame)
         return list
+    }
+
+    fun dp(v: Number) = VoyahOemTokens.dp2px(ctx, v.toFloat())
+
+    fun title(t: String, onBack: (() -> Unit)? = null): View =
+        VoyahOemHeader(ctx).apply {
+            setTitle(t)
+            setShowBackButton(onBack != null)
+            if (onBack != null) setOnBackClickListener { onBack() }
+            setPadding(dp(16), dp(12), dp(24), dp(8))
+        }
+
+    fun section(t: String) = TextView(ctx).apply {
+        text = t
+        textSize = 16f
+        typeface = VoyahOemTokens.regularTypeface()
+        setTextColor(subtle)
+        setPadding(dp(40), dp(22), dp(40), dp(10))
+    }
+
+    fun footnote(t: String) = TextView(ctx).apply {
+        text = t
+        textSize = 15f
+        typeface = VoyahOemTokens.regularTypeface()
+        setTextColor(0xFF808A99.toInt())
+        setPadding(dp(40), dp(10), dp(40), dp(4))
     }
 
     fun value(t: String) = TextView(ctx).apply {
         text = t
         textSize = 18f
-        typeface = Typeface.DEFAULT
+        typeface = VoyahOemTokens.regularTypeface()
         setTextColor(subtle)
         maxLines = 1
     }
@@ -127,170 +120,100 @@ class Ui(private val ctx: Context, forceDark: Boolean = true) {
         pills.forEach { addView(it) }
     }
 
-    fun dp(v: Number) = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), ctx.resources.displayMetrics
-    ).toInt()
-
-    fun rounded(color: Int, radiusDp: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radiusDp).toFloat()
-    }
-
-    /** Header bar with optional vector Back button and 30sp Regular title. */
-    fun title(t: String, onBack: (() -> Unit)? = null): View {
-        val bar = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(24), dp(20), dp(32), dp(16))
-        }
-        if (onBack != null) {
-            bar.addView(ImageButton(ctx).apply {
-                setImageResource(R.drawable.ic_arrow_back)
-                setColorFilter(text)
-                background = RippleDrawable(ColorStateList.valueOf(ripple), null, rounded(Color.WHITE, 24))
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                setPadding(dp(11), dp(11), dp(11), dp(11))
-                setOnClickListener { onBack() }
-            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) })
-        }
-        bar.addView(TextView(ctx).apply {
-            text = t
-            textSize = 30f
-            typeface = Typeface.DEFAULT
-            setTextColor(this@Ui.text)
-        })
-        return bar
-    }
-
-    fun section(t: String) = TextView(ctx).apply {
-        text = t
-        textSize = 16f
-        typeface = Typeface.DEFAULT
-        setTextColor(subtle)
-        setPadding(dp(40), dp(24), dp(40), dp(10))
-    }
-
-    fun footnote(t: String) = TextView(ctx).apply {
-        text = t
-        textSize = 15f
-        typeface = Typeface.DEFAULT
-        setTextColor(0xFF808A99.toInt())
-        setPadding(dp(40), dp(10), dp(40), dp(4))
-    }
-
     fun card(build: CardBuilder.() -> Unit): View {
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(card, 20)
-            clipToOutline = true
-        }
-        CardBuilder(this, box).build()
-        return box.also {
-            it.layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+        val oemCard = VoyahOemCard(ctx).apply {
+            setShowDividers(true)
+            setDividerInsetDp(24f)
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
                 leftMargin = dp(32)
                 rightMargin = dp(32)
             }
         }
+        CardBuilder(this, oemCard).build()
+        return oemCard
     }
 
-    class CardBuilder(private val ui: Ui, private val box: LinearLayout) {
-        private var count = 0
+    class CardBuilder(private val ui: Ui, private val box: VoyahOemCard) {
 
         fun row(
             title: String,
             subtitle: String? = null,
             icon: Int? = null,
             iconDrawable: Drawable? = null,
-            end: View? = null,
+            endText: String? = null,
             chevron: Boolean = false,
-            titleColor: Int? = null,
             onClick: (() -> Unit)? = null,
-        ): LinearLayout {
-            if (count++ > 0) box.addView(
-                View(box.context).apply { setBackgroundColor(ui.divider) },
-                LinearLayout.LayoutParams(MATCH_PARENT, 1).apply {
-                    leftMargin = ui.dp(if (icon != null) 72 else if (iconDrawable != null) 80 else 24)
-                    rightMargin = ui.dp(24)
-                }
-            )
-            val line = LinearLayout(box.context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = ui.dp(72)
-                setPadding(ui.dp(24), ui.dp(14), ui.dp(24), ui.dp(14))
-                if (onClick != null) {
-                    background = RippleDrawable(ColorStateList.valueOf(ui.ripple), null, null)
-                    setOnClickListener { onClick() }
-                }
+        ): VoyahOemSettingsRow {
+            val row = VoyahOemSettingsRow(box.context).apply {
+                setTitle(title)
+                if (!subtitle.isNullOrBlank()) setDescription(subtitle)
+                if (icon != null) setIconRes(icon)
+                if (iconDrawable != null) setIconDrawable(iconDrawable)
+                if (!endText.isNullOrBlank()) setValueText(endText)
+                setShowChevron(chevron)
+                setShowDivider(false) // VoyahOemCard manages dividers cleanly
+                if (onClick != null) setOnClickListener { onClick() }
             }
-            if (icon != null) line.addView(
-                ImageView(box.context).apply {
-                    setImageResource(icon)
-                    setColorFilter(ui.text)
-                },
-                LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)).apply { rightMargin = ui.dp(20) }
-            )
+            box.addView(row)
+            return row
+        }
 
-            if (iconDrawable != null) line.addView(
-                ImageView(box.context).apply { setImageDrawable(iconDrawable) },
-                LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)).apply { rightMargin = ui.dp(16) }
-            )
+        fun toggleRow(
+            title: String,
+            subtitle: String? = null,
+            iconDrawable: Drawable? = null,
+            checked: Boolean,
+            onToggle: (Boolean) -> Unit,
+        ): VoyahOledToggleRow {
+            val row = VoyahOledToggleRow(box.context).apply {
+                setTitle(title)
+                if (!subtitle.isNullOrBlank()) setSubtitle(subtitle)
+                if (iconDrawable != null) setIconDrawable(iconDrawable)
+                setCheckedSilently(checked)
+                setOnCheckedChangeListener { _, isChecked -> onToggle(isChecked) }
+            }
+            box.addView(row)
+            return row
+        }
 
-            val texts = LinearLayout(box.context).apply { orientation = LinearLayout.VERTICAL }
-            texts.addView(TextView(box.context).apply {
-                text = title
-                textSize = 22f
-                typeface = Typeface.DEFAULT
-                setTextColor(titleColor ?: ui.text)
+        fun statusRow(
+            title: String,
+            subtitle: String? = null,
+            dotColor: Int,
+            chevron: Boolean = false,
+            onClick: (() -> Unit)? = null,
+        ): View {
+            val row = row(
+                title = title,
+                subtitle = subtitle,
+                chevron = chevron,
+                onClick = onClick
+            )
+            // Keep dot indicator crisp inside end value slot
+            val dot = ui.dot(dotColor)
+            val insertIdx = (row.childCount - if (chevron) 1 else 0).coerceAtLeast(1)
+            row.addView(dot, insertIdx, LinearLayout.LayoutParams(ui.dp(12), ui.dp(12)).apply {
+                leftMargin = ui.dp(12)
+                rightMargin = ui.dp(8)
             })
-            if (subtitle != null) texts.addView(TextView(box.context).apply {
-                text = subtitle
-                textSize = 16f
-                typeface = Typeface.DEFAULT
-                setTextColor(ui.subtle)
-                setPadding(0, ui.dp(3), 0, 0)
-            })
-            line.addView(texts, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-
-            if (end != null) line.addView(
-                end,
-                LinearLayout.LayoutParams(
-                    end.layoutParams?.width ?: WRAP_CONTENT,
-                    end.layoutParams?.height ?: WRAP_CONTENT,
-                ).apply { leftMargin = ui.dp(16) }
-            )
-            if (chevron) line.addView(
-                ImageView(box.context).apply {
-                    setImageResource(R.drawable.ic_chevron_right)
-                    setColorFilter(ui.subtle)
-                },
-                LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)).apply { leftMargin = ui.dp(12) }
-            )
-            box.addView(line)
-            return line
+            return row
         }
 
         fun content(v: View) {
-            if (count++ > 0) box.addView(
-                View(box.context).apply { setBackgroundColor(ui.divider) },
-                LinearLayout.LayoutParams(MATCH_PARENT, 1).apply {
-                    leftMargin = ui.dp(24)
-                    rightMargin = ui.dp(24)
-                }
-            )
             box.addView(v)
         }
     }
 
-    /** Zero-stroke VOYAH pill button. */
     fun pill(label: String, primary: Boolean, onClick: () -> Unit) = TextView(ctx).apply {
         text = label
-        textSize = 20f
-        typeface = Typeface.DEFAULT
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+        typeface = VoyahOemTokens.regularTypeface()
         gravity = Gravity.CENTER
         setTextColor(Color.WHITE)
-        val fill = if (primary) accent else 0xFF23272A.toInt()
-        background = RippleDrawable(ColorStateList.valueOf(ripple), rounded(fill, 45), rounded(Color.WHITE, 45))
+        setBackgroundResource(
+            if (primary) LibR.drawable.voyah_oem_pill_btn_primary
+            else LibR.drawable.voyah_oem_pill_btn_secondary
+        )
         isClickable = true
         isFocusable = true
         setOnClickListener { onClick() }
@@ -300,5 +223,25 @@ class Ui(private val ctx: Context, forceDark: Boolean = true) {
     fun dot(color: Int) = View(ctx).apply {
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
         layoutParams = LinearLayout.LayoutParams(dp(12), dp(12))
+    }
+
+    fun choose(
+        titleRes: Int,
+        labels: List<String>,
+        current: Int,
+        cancelRes: Int,
+        onPick: (Int) -> Unit
+    ) {
+        val options = labels.mapIndexed { idx, label ->
+            VoyahOemPickerDialog.Option(label, idx == current)
+        }
+        val dlg = VoyahOemPickerDialog(ctx)
+            .setTitle(ctx.getString(titleRes))
+            .setCardWidthDp(540)
+            .setOptions(options) { idx, _ ->
+                if (idx != current) onPick(idx)
+            }
+            .setLeftButton(ctx.getString(cancelRes)) { }
+        dlg.show(rootHost)
     }
 }

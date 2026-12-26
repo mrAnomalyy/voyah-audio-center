@@ -5,11 +5,17 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.PixelFormat
+import android.graphics.Shader
 import android.graphics.Typeface
-import android.graphics.drawable.ClipDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -25,8 +31,12 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.SeekBar
 import android.widget.TextView
+import dev.anomalyy.voyahlibui.R as LibR
+import dev.anomalyy.voyahlibui.oem.VoyahOemStatusBanner
+import dev.anomalyy.voyahlibui.oem.VoyahOemTabBar
+import dev.anomalyy.voyahlibui.oem.VoyahOemTokens
+import dev.anomalyy.voyahlibui.oem.VoyahOemTrackSlider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,20 +46,11 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Responsive universal media player styled after native VOYAH H53 OEM UI
- * (`voyah-ui-lib/DESIGN_GUIDELINES.md` and `com.voyah.multimedia/.ui.MainActivity`).
- *
- * Strictly follows:
- *  - Zero-Stroke Rule (no borders on surfaces, chips, tabs, or pill buttons)
- *  - Zero-Checkbox Rule
- *  - System `sans-serif` Regular typography
- *  - VOYAH Electric Blue (#FF0088FF) accent + deep charcoal canvas (#FF080A0C)
- *
- * Responsive breakpoints:
- *  - COMPACT (height < 190dp or width < 260dp): strip widget mode
- *  - CARD    (width < 520dp): compact tile / small embedded window
- *  - SPLIT   (width 520..850dp): split-screen PassionNG pane
- *  - WIDE    (width > 850dp): native Voyah 1920x720 player (tabs top, controls left, vinyl cover right)
+ * Responsive universal media player powered by `voyah-ui-lib` (`v0.2.1`):
+ *  - `VoyahOemTabBar` (animated #0088FF underline, horizontal scroll, playing badge dots)
+ *  - `VoyahOemTrackSlider` (native 6dp track + 24dp solid white thumb)
+ *  - `VoyahOemStatusBanner` & `voyah_oem_pill_btn_*`
+ *  - Zero-Stroke Rule, system `sans-serif` Regular, and 4 responsive PassionNG breakpoints
  */
 class MainActivity : Activity() {
 
@@ -68,7 +69,10 @@ class MainActivity : Activity() {
     private var lastBlurredKey: String? = null
     private var isUserSeeking = false
 
-    private var activeSeekBar: SeekBar? = null
+    private var activeTabBar: VoyahOemTabBar? = null
+    private var lastTabPackages: List<String> = emptyList()
+
+    private var activeTrackSlider: VoyahOemTrackSlider? = null
     private var activePosText: TextView? = null
     private var activeDurText: TextView? = null
 
@@ -191,9 +195,11 @@ class MainActivity : Activity() {
 
     private fun render(snap: ProxySnapshot) {
         val mode = currentMode ?: resolveMode(rootFrame.width, rootFrame.height).also { currentMode = it }
-        activeSeekBar = null
+        activeTrackSlider = null
         activePosText = null
         activeDurText = null
+        activeTabBar = null
+        lastTabPackages = emptyList()
         contentHost.removeAllViews()
 
         updateBackdrop(snap.active?.cover, snap.active?.pkg, snap.active?.title)
@@ -247,20 +253,20 @@ class MainActivity : Activity() {
             }
             setOnClickListener { openActiveOrSettings(snap) }
         }
-        textCol.addView(makeText(displayTitle(snap), 16f, Color.WHITE, maxLines = 1))
-        textCol.addView(makeText(displaySubtitle(snap), 13f, TEXT_SECONDARY, maxLines = 1))
+        textCol.addView(makeText(displayTitle(snap), 16f, VoyahOemTokens.COLOR_TEXT_PRIMARY, maxLines = 1))
+        textCol.addView(makeText(displaySubtitle(snap), 13f, VoyahOemTokens.COLOR_TEXT_SECONDARY, maxLines = 1))
         row.addView(textCol)
 
         if (snap.streams.size > 1) {
-            row.addView(makeBareIconBtn(R.drawable.ic_swap_horiz, dp(44), TEXT_SECONDARY) {
+            row.addView(makeBareIconBtn(R.drawable.ic_swap_horiz, dp(44), VoyahOemTokens.COLOR_TEXT_SECONDARY) {
                 cycleNextStream(snap)
             })
         }
-        row.addView(makeBareIconBtn(R.drawable.ic_prev, dp(40), Color.WHITE) {
+        row.addView(makeBareIconBtn(R.drawable.ic_prev, dp(42), VoyahOemTokens.COLOR_TEXT_PRIMARY) {
             MediaSessionTracker.previous(this)
         })
         row.addView(makePlayPauseCircle(active?.isPlaying == true, dp(46)))
-        row.addView(makeBareIconBtn(R.drawable.ic_next, dp(40), Color.WHITE) {
+        row.addView(makeBareIconBtn(R.drawable.ic_next, dp(42), VoyahOemTokens.COLOR_TEXT_PRIMARY) {
             MediaSessionTracker.next(this)
         })
         return row
@@ -299,25 +305,25 @@ class MainActivity : Activity() {
             }
         }
         active?.let {
-            info.addView(makeText(it.appName, 12f, if (it.isPlaying) VOYAH_BLUE else TEXT_SECONDARY, maxLines = 1))
+            info.addView(makeText(it.appName, 13f, if (it.isPlaying) VOYAH_BLUE else TEXT_MUTED_LIGHT, maxLines = 1))
         }
         info.addView(makeText(displayTitle(snap), 19f, Color.WHITE, maxLines = 1).apply {
             setPadding(0, dp(2), 0, 0)
         })
-        info.addView(makeText(displaySubtitle(snap), 14f, TEXT_SECONDARY, maxLines = 1))
+        info.addView(makeText(displaySubtitle(snap), 14f, VoyahOemTokens.COLOR_TEXT_SECONDARY, maxLines = 1))
         top.addView(info)
-        top.addView(makeSettingsIcon(dp(36)))
+        top.addView(makeSettingsIcon(dp(40)))
         col.addView(top)
 
-        col.addView(buildVoyahSeekSection(active, showTimes = false, topMarginDp = 12))
-        col.addView(buildTransportRow(active, iconSizeDp = 36, playSizeDp = 60, topMarginDp = 8))
+        col.addView(buildVoyahSeekSection(active, showTimes = false, topMarginDp = 10))
+        col.addView(buildTransportRow(active, iconSizeDp = 38, playSizeDp = 60, topMarginDp = 8))
 
         if (snap.streams.isNotEmpty()) {
-            col.addView(buildUnderlineTabs(snap, textSizeSp = 14f).apply {
+            col.addView(buildOemTabBar(snap, textSizeSp = 15f, gapDp = 24f).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(10) }
+                ).apply { topMargin = dp(8) }
             })
         }
         return col
@@ -336,7 +342,6 @@ class MainActivity : Activity() {
 
         if (!snap.hasListenerAccess) col.addView(buildPermissionBanner())
 
-        // Header: Voyah horizontal underline tabs + settings
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -345,13 +350,12 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(16) }
         }
-        header.addView(buildUnderlineTabs(snap, textSizeSp = 18f).apply {
+        header.addView(buildOemTabBar(snap, textSizeSp = 20f, gapDp = 32f).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        header.addView(makeSettingsIcon(dp(40)))
+        header.addView(makeSettingsIcon(dp(44)))
         col.addView(header)
 
-        // Body: vinyl/cover + controls
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -370,11 +374,11 @@ class MainActivity : Activity() {
             }
         }
         left.addView(makeText(displayTitle(snap), 26f, Color.WHITE, maxLines = 2))
-        left.addView(makeText(displaySubtitle(snap), 16f, TEXT_SECONDARY, maxLines = 1).apply {
+        left.addView(makeText(displaySubtitle(snap), 16f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
             setPadding(0, dp(6), 0, 0)
         })
-        left.addView(buildVoyahSeekSection(active, showTimes = true, topMarginDp = 18))
-        left.addView(buildTransportRow(active, iconSizeDp = 38, playSizeDp = 66, topMarginDp = 12))
+        left.addView(buildVoyahSeekSection(active, showTimes = true, topMarginDp = 16))
+        left.addView(buildTransportRow(active, iconSizeDp = 40, playSizeDp = 66, topMarginDp = 12))
         if (active != null && active.customActions.isNotEmpty()) {
             left.addView(buildCustomActionsRow(active).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -392,17 +396,11 @@ class MainActivity : Activity() {
         return col
     }
 
-    /**
-     * Native VOYAH H53 `com.voyah.multimedia` wide layout:
-     *  - Top bar: horizontal text tabs with `#FF0088FF` underline + right source label & settings icon
-     *  - Left column: track title, artist, thin `#FF0088FF` SeekBar with timestamps, bare Prev/Next + circular Play/Pause, secondary pill custom actions
-     *  - Right column: large circular vinyl disc with album cover art
-     */
     private fun buildWideLayout(snap: ProxySnapshot): View {
         val active = snap.active
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(56), dp(28), dp(56), dp(28))
+            setPadding(dp(56), dp(24), dp(56), dp(28))
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -411,35 +409,29 @@ class MainActivity : Activity() {
 
         if (!snap.hasListenerAccess) root.addView(buildPermissionBanner())
 
-        // Top horizontal tabs (native VOYAH BT-music / USB-music style)
+        // Top bar using VoyahOemTabBar (animated #0088FF underline + scrollable + badge dots)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+            ).apply { bottomMargin = dp(20) }
         }
-        header.addView(buildUnderlineTabs(snap, textSizeSp = 24f).apply {
+        header.addView(buildOemTabBar(snap, textSizeSp = 24f, gapDp = 40f).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         if (active != null && !active.isAudioFallback) {
-            val openBtn = makeText(active.appName, 18f, TEXT_SECONDARY, maxLines = 1).apply {
-                setPadding(dp(16), dp(8), dp(16), dp(8))
+            val openBtn = makeText(active.appName, 18f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
+                background = RippleDrawable(ColorStateList.valueOf(RIPPLE_LIGHT), null, roundedRect(Color.WHITE, dp(12)))
+                setPadding(dp(16), dp(10), dp(16), dp(10))
                 setOnClickListener { MediaSessionTracker.openSourceApp(this@MainActivity, active.pkg) }
             }
             header.addView(openBtn)
         }
         header.addView(makeSettingsIcon(dp(48)))
         root.addView(header)
-        root.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-                bottomMargin = dp(20)
-            }
-            setBackgroundColor(0x1AFFFFFF)
-        })
 
-        // Main horizontal split: controls on left, vinyl art on right
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -458,31 +450,17 @@ class MainActivity : Activity() {
             }
         }
 
-        val metaRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        }
-        val titles = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        titles.addView(makeText(displayTitle(snap), 40f, Color.WHITE, maxLines = 2))
-        titles.addView(makeText(displaySubtitle(snap), 22f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
+        leftCol.addView(makeText(displayTitle(snap), 40f, Color.WHITE, maxLines = 2))
+        leftCol.addView(makeText(displaySubtitle(snap), 22f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
             setPadding(0, dp(8), 0, 0)
         })
         if (!active?.album.isNullOrBlank()) {
-            titles.addView(makeText(active?.album.orEmpty(), 16f, TEXT_MUTED, maxLines = 1).apply {
+            leftCol.addView(makeText(active?.album.orEmpty(), 16f, TEXT_MUTED, maxLines = 1).apply {
                 setPadding(0, dp(4), 0, 0)
             })
         }
-        metaRow.addView(titles)
-        leftCol.addView(metaRow)
 
-        leftCol.addView(buildVoyahSeekSection(active, showTimes = true, topMarginDp = 36))
+        leftCol.addView(buildVoyahSeekSection(active, showTimes = true, topMarginDp = 32))
         leftCol.addView(buildTransportRow(active, iconSizeDp = 52, playSizeDp = 84, topMarginDp = 28))
 
         if (active != null && active.customActions.isNotEmpty()) {
@@ -495,7 +473,6 @@ class MainActivity : Activity() {
         }
         body.addView(leftCol)
 
-        // Right side: native Voyah circular vinyl album disc
         val rightCol = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0.85f)
         }
@@ -509,108 +486,65 @@ class MainActivity : Activity() {
         return root
     }
 
-    /** Native VOYAH horizontal text tabs with thin `#FF0088FF` active underline. */
-    private fun buildUnderlineTabs(snap: ProxySnapshot, textSizeSp: Float): View {
-        val scroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-        }
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.BOTTOM
+    /** Native `VoyahOemTabBar` from `voyah-ui-lib` v0.2.1 with scrolling, responsive text size, and playing badges. */
+    private fun buildOemTabBar(snap: ProxySnapshot, textSizeSp: Float, gapDp: Float): VoyahOemTabBar {
+        val bar = VoyahOemTabBar(this).apply {
+            setScrollable(true)
+            setTextSizeSp(textSizeSp)
+            setTabGapDp(gapDp)
         }
         val streams = snap.streams
         if (streams.isEmpty()) {
-            val emptyTab = makeText(getString(R.string.app_name), textSizeSp, VOYAH_BLUE, maxLines = 1)
-            row.addView(wrapTabWithUnderline(emptyTab, isActive = true))
+            bar.setTabs(listOf(getString(R.string.app_name)))
+            bar.setSelectedIndex(0, false)
         } else {
-            for (stream in streams) {
-                val isSelected = stream.pkg == snap.active?.pkg
-                val tv = makeText(
-                    stream.appName,
-                    textSizeSp,
-                    if (isSelected) VOYAH_BLUE else TEXT_MUTED_LIGHT,
-                    maxLines = 1
-                )
-                val tab = wrapTabWithUnderline(tv, isActive = isSelected, showPlayingDot = stream.isPlaying && !isSelected).apply {
-                    setOnClickListener { MediaSessionTracker.selectSource(this@MainActivity, stream.pkg) }
-                }
-                row.addView(tab)
+            val labels: List<CharSequence> = streams.map { it.appName }
+            bar.setTabs(labels)
+            val selectedIdx = streams.indexOfFirst { it.pkg == snap.active?.pkg }.coerceAtLeast(0)
+            bar.setSelectedIndex(selectedIdx, false)
+            streams.forEachIndexed { idx, stream ->
+                bar.setTabBadge(idx, stream.isPlaying && idx != selectedIdx)
+            }
+            bar.setOnTabSelectedListener { idx, _ ->
+                streams.getOrNull(idx)?.let { MediaSessionTracker.selectSource(this@MainActivity, it.pkg) }
             }
         }
-        scroll.addView(row)
-        return scroll
-    }
-
-    private fun wrapTabWithUnderline(
-        label: TextView,
-        isActive: Boolean,
-        showPlayingDot: Boolean = false
-    ): View {
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            minimumWidth = dp(48)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(36) }
-        }
-        val labelRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            setPadding(dp(4), dp(8), dp(4), dp(12))
-        }
-        if (showPlayingDot) {
-            labelRow.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply { marginEnd = dp(8) }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(VOYAH_BLUE)
-                }
-            })
-        }
-        labelRow.addView(
-            label,
-            LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
-        col.addView(labelRow)
-        col.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(3))
-            setBackgroundColor(if (isActive) VOYAH_BLUE else Color.TRANSPARENT)
-        })
-        return col
+        activeTabBar = bar
+        lastTabPackages = streams.map { it.pkg }
+        return bar
     }
 
     private fun buildPermissionBanner(): View {
-        val bar = LinearLayout(this).apply {
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedRect(TILE_BG, dp(20))
-            setPadding(dp(18), dp(12), dp(18), dp(12))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(16) }
         }
-        bar.addView(makeText("Нет доступа к уведомлениям — MediaSession недоступны", 14f, TEXT_BODY, maxLines = 2).apply {
+        val banner = VoyahOemStatusBanner(this).apply {
+            setCardStyle(true)
+            setText("Нет доступа к уведомлениям — MediaSession недоступны")
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(12)
             }
-        })
-        bar.addView(makePrimaryPill("Выдать") {
-            startActivity(MediaState.listenerSettingsIntent(this))
-        })
-        return bar
+        }
+        val btn = TextView(this).apply {
+            text = getString(R.string.open_settings)
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = VoyahOemTokens.regularTypeface()
+            setBackgroundResource(LibR.drawable.voyah_oem_pill_btn_primary)
+            setPadding(dp(22), dp(12), dp(22), dp(12))
+            setOnClickListener { startActivity(MediaState.listenerSettingsIntent(this@MainActivity)) }
+        }
+        row.addView(banner)
+        row.addView(btn)
+        return row
     }
 
-    /** Thin VOYAH SeekBar with `#FF0088FF` filled track and circular blue thumb. */
+    /** Native `VoyahOemTrackSlider` from `voyah-ui-lib` v0.2.1 with drag-to-seek and timestamps. */
     private fun buildVoyahSeekSection(active: StreamSnapshot?, showTimes: Boolean, topMarginDp: Int): View {
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -621,61 +555,30 @@ class MainActivity : Activity() {
         }
 
         val duration = active?.durationMs ?: 0L
-        val trackBg = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(2).toFloat()
-            setColor(0x44FFFFFF)
-        }
-        val trackProgress = ClipDrawable(
-            GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(2).toFloat()
-                setColor(VOYAH_BLUE)
-            },
-            Gravity.START,
-            ClipDrawable.HORIZONTAL
-        )
-        val layerDrawable = LayerDrawable(arrayOf(trackBg, trackProgress)).apply {
-            setId(0, android.R.id.background)
-            setId(1, android.R.id.progress)
-            setLayerHeight(0, dp(4))
-            setLayerHeight(1, dp(4))
-            setLayerGravity(0, Gravity.CENTER_VERTICAL)
-            setLayerGravity(1, Gravity.CENTER_VERTICAL)
-        }
-
-        val thumb = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setSize(dp(20), dp(20))
-            setColor(VOYAH_BLUE)
-        }
-
-        val seekBar = SeekBar(this).apply {
-            max = if (duration > 0L) (duration / 1000L).toInt().coerceAtLeast(1) else 100
-            progress = 0
+        val maxSec = if (duration > 0L) (duration / 1000L).toInt().coerceAtLeast(1) else 100
+        val slider = VoyahOemTrackSlider(this).apply {
+            setRange(0, maxSec)
+            setProgressSilently(0)
             isEnabled = active?.canSeek == true
-            progressDrawable = layerDrawable
-            this.thumb = thumb
-            splitTrack = false
-            setPadding(dp(8), dp(8), dp(8), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onStartTrackingTouch(sb: SeekBar?) { isUserSeeking = true }
-                override fun onStopTrackingTouch(sb: SeekBar?) {
-                    isUserSeeking = false
-                    val posMs = (sb?.progress?.toLong() ?: 0L) * 1000L
-                    MediaSessionTracker.seekTo(this@MainActivity, posMs)
+            setOnTrackingListener(object : VoyahOemTrackSlider.OnTrackingListener {
+                override fun onStartTrackingTouch(slider: VoyahOemTrackSlider) {
+                    isUserSeeking = true
                 }
-                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
-                    if (fromUser) activePosText?.text = formatTime(progress.toLong() * 1000L)
+                override fun onStopTrackingTouch(slider: VoyahOemTrackSlider) {
+                    isUserSeeking = false
+                    MediaSessionTracker.seekTo(this@MainActivity, slider.progress.toLong() * 1000L)
                 }
             })
+            setOnProgressChangedListener { progress, fromUser ->
+                if (fromUser) activePosText?.text = formatTime(progress.toLong() * 1000L)
+            }
         }
-        activeSeekBar = seekBar
-        col.addView(seekBar)
+        activeTrackSlider = slider
+        col.addView(slider)
 
         if (showTimes && duration > 0L) {
             val times = LinearLayout(this).apply {
@@ -683,12 +586,12 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(4) }
+                ).apply { topMargin = dp(2) }
             }
-            val posTv = makeText("0:00", 14f, TEXT_SECONDARY, maxLines = 1).apply {
+            val posTv = makeText("0:00", 14f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val durTv = makeText(formatTime(duration), 14f, TEXT_SECONDARY, maxLines = 1).apply {
+            val durTv = makeText(formatTime(duration), 14f, TEXT_MUTED_LIGHT, maxLines = 1).apply {
                 gravity = Gravity.END
             }
             activePosText = posTv
@@ -700,7 +603,6 @@ class MainActivity : Activity() {
         return col
     }
 
-    /** Native Voyah transport controls: bare crisp white Prev/Next + circular translucent Play/Pause. */
     private fun buildTransportRow(
         active: StreamSnapshot?,
         iconSizeDp: Int,
@@ -727,7 +629,7 @@ class MainActivity : Activity() {
         return row
     }
 
-    /** VOYAH secondary pill buttons (gradient `#14B9BABF -> #248A8E99`, zero stroke). */
+    /** VOYAH secondary pill buttons using `voyah_oem_pill_btn_secondary` from `voyah-ui-lib`. */
     private fun buildCustomActionsRow(active: StreamSnapshot): View {
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -740,8 +642,8 @@ class MainActivity : Activity() {
             val pill = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = secondaryPillDrawable()
-                setPadding(dp(16), dp(10), dp(16), dp(10))
+                setBackgroundResource(LibR.drawable.voyah_oem_pill_btn_secondary)
+                setPadding(dp(18), dp(10), dp(18), dp(10))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -764,7 +666,7 @@ class MainActivity : Activity() {
                 })
             }
             if (ca.name.isNotBlank()) {
-                pill.addView(makeText(ca.name, 14f, Color.WHITE, maxLines = 1))
+                pill.addView(makeText(ca.name, 15f, Color.WHITE, maxLines = 1))
             }
             row.addView(pill)
         }
@@ -775,10 +677,10 @@ class MainActivity : Activity() {
     private fun updateSeekProgress() {
         if (isUserSeeking) return
         val active = latestSnapshot.active ?: return
-        val sb = activeSeekBar ?: return
+        val slider = activeTrackSlider ?: return
         val duration = active.durationMs
         if (duration <= 0L) {
-            sb.progress = 0
+            slider.setProgressSilently(0)
             return
         }
         val elapsed = if (active.isPlaying) {
@@ -786,13 +688,13 @@ class MainActivity : Activity() {
                 active.playbackSpeed.coerceAtLeast(0f)
         } else 0f
         val posMs = (active.positionMs + elapsed.toLong()).coerceIn(0L, duration)
-        sb.max = (duration / 1000L).toInt().coerceAtLeast(1)
-        sb.progress = (posMs / 1000L).toInt()
+        val maxSec = (duration / 1000L).toInt().coerceAtLeast(1)
+        slider.setRange(0, maxSec)
+        slider.setProgressSilently((posMs / 1000L).toInt())
         activePosText?.text = formatTime(posMs)
         activeDurText?.text = formatTime(duration)
     }
 
-    /** Native Voyah circular vinyl disc frame with concentric groove sheen and centered album artwork. */
     private fun makeVinylCover(cover: Bitmap?, sizePx: Int): View {
         val frame = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
@@ -804,24 +706,23 @@ class MainActivity : Activity() {
         val discSize = (sizePx * 0.84f).toInt()
         val disc = FrameLayout(this).apply {
             layoutParams = FrameLayout.LayoutParams(discSize, discSize, Gravity.CENTER)
-            background = object : android.graphics.drawable.Drawable() {
-                private val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-                private val ringPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    style = android.graphics.Paint.Style.STROKE
+            background = object : Drawable() {
+                private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+                private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
                     strokeWidth = dp(1).toFloat().coerceAtLeast(1f)
                 }
-                override fun draw(canvas: android.graphics.Canvas) {
+                override fun draw(canvas: Canvas) {
                     val cx = bounds.exactCenterX()
                     val cy = bounds.exactCenterY()
                     val r = minOf(bounds.width(), bounds.height()) / 2f
-                    bgPaint.shader = android.graphics.LinearGradient(
+                    bgPaint.shader = LinearGradient(
                         0f, 0f, bounds.width().toFloat(), bounds.height().toFloat(),
                         intArrayOf(0xFF0E0F12.toInt(), 0xFF2C2E34.toInt(), 0xFF0E0F12.toInt()),
                         floatArrayOf(0f, 0.5f, 1f),
-                        android.graphics.Shader.TileMode.CLAMP
+                        Shader.TileMode.CLAMP
                     )
                     canvas.drawCircle(cx, cy, r, bgPaint)
-                    // Subtle concentric vinyl groove rings
                     for (i in 1..6) {
                         val frac = 0.60f + i * 0.055f
                         ringPaint.color = if (i % 2 == 0) 0x1EFFFFFF else 0x10FFFFFF
@@ -829,9 +730,9 @@ class MainActivity : Activity() {
                     }
                 }
                 override fun setAlpha(alpha: Int) {}
-                override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+                override fun setColorFilter(cf: ColorFilter?) {}
                 @Deprecated("Deprecated in Java")
-                override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+                override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
             }
         }
         val artSize = (sizePx * 0.50f).toInt()
@@ -862,14 +763,14 @@ class MainActivity : Activity() {
         ImageView(this).apply {
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
             scaleType = if (cover != null) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.CENTER_INSIDE
-            background = roundedRect(CARD_BG, radiusPx)
+            background = roundedRect(VoyahOemTokens.COLOR_DIALOG_BG, radiusPx)
             clipToOutline = true
             if (cover != null) {
                 setImageBitmap(cover)
                 clearColorFilter()
             } else {
                 setImageResource(R.drawable.ic_music)
-                setColorFilter(TEXT_SECONDARY)
+                setColorFilter(VoyahOemTokens.COLOR_TEXT_SECONDARY)
                 val pad = sizePx / 4
                 setPadding(pad, pad, pad, pad)
             }
@@ -880,7 +781,7 @@ class MainActivity : Activity() {
             text = textStr
             setTextColor(color)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
-            typeface = Typeface.DEFAULT // Strict OEM sans-serif Regular
+            typeface = VoyahOemTokens.regularTypeface()
             this.maxLines = maxLines
             ellipsize = TextUtils.TruncateAt.END
         }
@@ -890,7 +791,11 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
             setImageResource(resId)
             setColorFilter(tint)
-            background = null
+            background = RippleDrawable(
+                ColorStateList.valueOf(RIPPLE_LIGHT),
+                null,
+                GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) }
+            )
             scaleType = ImageView.ScaleType.FIT_CENTER
             setPadding(dp(4), dp(4), dp(4), dp(4))
             setOnClickListener { onClick() }
@@ -901,10 +806,11 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
             setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
             setColorFilter(Color.WHITE)
-            background = GradientDrawable().apply {
+            val circleBg = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(if (isPlaying) VOYAH_BLUE else 0x558A8E99.toInt())
             }
+            background = RippleDrawable(ColorStateList.valueOf(RIPPLE_LIGHT), circleBg, circleBg)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             val pad = (sizePx * 0.25f).toInt()
             setPadding(pad, pad, pad, pad)
@@ -912,35 +818,11 @@ class MainActivity : Activity() {
         }
 
     private fun makeSettingsIcon(sizePx: Int): ImageButton =
-        makeBareIconBtn(R.drawable.ic_settings, sizePx, TEXT_SECONDARY) {
+        makeBareIconBtn(LibR.drawable.voyah_ic_settings_gear, sizePx, VoyahOemTokens.COLOR_TEXT_SECONDARY) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }.apply {
-            val pad = dp(11)
+            val pad = dp(10)
             setPadding(pad, pad, pad, pad)
-        }
-
-    private fun makePrimaryPill(label: String, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            text = label
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            typeface = Typeface.DEFAULT
-            background = roundedRect(VOYAH_BLUE, dp(45))
-            setPadding(dp(20), dp(10), dp(20), dp(10))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-            setOnClickListener { onClick() }
-        }
-
-    private fun secondaryPillDrawable(): GradientDrawable =
-        GradientDrawable(
-            GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(0x14B9BABF.toInt(), 0x248A8E99.toInt())
-        ).apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(45).toFloat()
         }
 
     private fun openActiveOrSettings(snap: ProxySnapshot) {
@@ -993,13 +875,10 @@ class MainActivity : Activity() {
 
     companion object {
         private const val BG_CANVAS = 0xFF080A0C.toInt()
-        private const val CARD_BG = 0xFF23272A.toInt()
-        private const val TILE_BG = 0x802C323E.toInt()
-        private const val VOYAH_BLUE = 0xFF0088FF.toInt()
-        private const val TEXT_BODY = 0xFFD6DCE8.toInt()
-        private const val TEXT_SECONDARY = 0xB3FFFFFF.toInt()
+        private const val VOYAH_BLUE = VoyahOemTokens.COLOR_TILE_ACTIVE
         private const val TEXT_MUTED_LIGHT = 0x99FFFFFF.toInt()
         private const val TEXT_MUTED = 0x66FFFFFF.toInt()
+        private const val RIPPLE_LIGHT = 0x33FFFFFF
         private const val SEEK_TICK_MS = 500L
     }
 }

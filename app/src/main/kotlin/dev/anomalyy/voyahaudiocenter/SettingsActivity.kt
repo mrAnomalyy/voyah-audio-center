@@ -1,15 +1,10 @@
 package dev.anomalyy.voyahaudiocenter
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.os.Bundle
-import android.os.PowerManager
-import android.provider.Settings
 import android.widget.LinearLayout
 import dev.anomalyy.voyahaudiocenter.ui.Ui
 import kotlinx.coroutines.CoroutineScope
@@ -20,8 +15,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Hauptseite im Stil der Systemeinstellungen: Zugriff, Standardwerte, Apps,
- * platzierte Widgets. Jede Änderung wirkt sofort, einen Speichern-Knopf gibt es nicht.
+ * Settings screen powered by `voyah-ui-lib` (`v0.2.1`) components:
+ * `VoyahOemHeader`, `VoyahOemCard`, `VoyahOemSettingsRow`, `VoyahOledToggleRow`, `VoyahOemPickerDialog`.
  */
 class SettingsActivity : Activity() {
 
@@ -48,12 +43,11 @@ class SettingsActivity : Activity() {
         scope.cancel()
     }
 
-    /** Schreibt eine Einstellung, zeichnet die Widgets neu und baut die Seite frisch auf. */
-    private fun save(write: suspend () -> Unit) {
+    /** Saves a setting silently without tearing down scroll position or Switch animations. */
+    private fun saveInPlace(write: suspend () -> Unit) {
         scope.launch {
             withContext(Dispatchers.IO) { write() }
             MediaWidgetProvider.requestUpdate(this@SettingsActivity)
-            render()
         }
     }
 
@@ -111,42 +105,50 @@ class SettingsActivity : Activity() {
         val on = MediaState.listenerEnabled(this)
         list.addView(ui.section(getString(R.string.access_title)))
         list.addView(ui.card {
-            row(
+            statusRow(
                 title = getString(R.string.access_row),
                 subtitle = getString(if (on) R.string.access_granted else R.string.access_missing),
-                end = ui.dot(if (on) Color.rgb(52, 199, 89) else Color.rgb(255, 69, 58)),
+                dotColor = if (on) Color.rgb(52, 199, 89) else Color.rgb(255, 69, 58),
                 chevron = true
             ) { startActivity(MediaState.listenerSettingsIntent(this@SettingsActivity)) }
         })
         if (!on) list.addView(ui.footnote(getString(R.string.permission_explain)))
     }
 
-    /** Fragt das System nach der Ausnahme; geht das nicht, die Liste der Akku-Einstellungen. */
-    private fun requestBatteryExemption() {
-        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
-        try {
-            startActivity(direct)
-        } catch (_: ActivityNotFoundException) {
-            try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: ActivityNotFoundException) {}
-        }
-    }
-
     private fun addDefaults(config: WidgetConfig, themes: List<Theme>) {
         list.addView(ui.section(getString(R.string.global_defaults)))
         list.addView(ui.card {
-            row(getString(R.string.setting_style), end = ui.value(config.theme.name), chevron = true) {
-                choose(R.string.setting_style, themes.map { it.name }, themes.indexOfFirst { it.id == config.theme.id }) {
-                    save { repo.writeGlobalStyle(themes[it].id) }
+            row(getString(R.string.setting_style), endText = config.theme.name, chevron = true) {
+                ui.choose(
+                    R.string.setting_style,
+                    themes.map { it.name },
+                    themes.indexOfFirst { it.id == config.theme.id },
+                    R.string.cancel
+                ) {
+                    scope.launch {
+                        withContext(Dispatchers.IO) { repo.writeGlobalStyle(themes[it].id) }
+                        MediaWidgetProvider.requestUpdate(this@SettingsActivity)
+                        render()
+                    }
                 }
             }
             row(
                 getString(R.string.setting_actions_mode),
-                end = ui.value(getString(config.appActionsMode.labelRes)), chevron = true
+                endText = getString(config.appActionsMode.labelRes),
+                chevron = true
             ) {
-                choose(
-                    R.string.setting_actions_mode, AppActionsMode.entries.map { getString(it.labelRes) },
-                    config.appActionsMode.ordinal
-                ) { save { repo.writeGlobalActionsMode(AppActionsMode.entries[it]) } }
+                ui.choose(
+                    R.string.setting_actions_mode,
+                    AppActionsMode.entries.map { getString(it.labelRes) },
+                    config.appActionsMode.ordinal,
+                    R.string.cancel
+                ) {
+                    scope.launch {
+                        withContext(Dispatchers.IO) { repo.writeGlobalActionsMode(AppActionsMode.entries[it]) }
+                        MediaWidgetProvider.requestUpdate(this@SettingsActivity)
+                        render()
+                    }
+                }
             }
             toggle(this, R.string.setting_allow_raw, R.string.setting_allow_raw_help, config.appActionsAllowRaw) {
                 repo.writeGlobalActionsRaw(it)
@@ -160,56 +162,51 @@ class SettingsActivity : Activity() {
             toggle(this, R.string.setting_remember, R.string.setting_remember_help, config.rememberLast) {
                 repo.writeGlobalRemember(it)
             }
-        })
-        list.addView(ui.footnote(getString(R.string.global_defaults_subtitle)))
-    }
-
-    /** Eigene Stile des Users und der Einstieg in den Editor. */
-    private fun addCustomStyles(custom: List<Theme>) {
-        list.addView(ui.section(getString(R.string.custom_styles)))
-        list.addView(ui.card {
-            for (theme in custom) {
-                row(theme.name, chevron = true) { openEditor(theme.id) }
-            }
-            row(getString(R.string.new_style), getString(R.string.new_style_help), chevron = true) { openEditor(null) }
-        })
-        list.addView(ui.footnote(""))
-        list.addView(ui.card {
             row(getString(R.string.size_gallery), getString(R.string.size_gallery_help), chevron = true) {
                 startActivity(Intent(this@SettingsActivity, SizeGalleryActivity::class.java))
             }
         })
+        list.addView(ui.footnote(getString(R.string.global_defaults_subtitle)))
     }
 
-    private fun openEditor(themeId: String?) {
-        startActivity(
-            Intent(this, ThemeEditorActivity::class.java).putExtra(ThemeEditorActivity.EXTRA_THEME_ID, themeId)
-        )
+    private fun toggle(card: Ui.CardBuilder, title: Int, help: Int, current: Boolean, write: suspend (Boolean) -> Unit) {
+        card.toggleRow(getString(title), getString(help), checked = current) { newVal ->
+            saveInPlace { write(newVal) }
+        }
     }
 
-    /** Zeile mit Schalter; ein Tipp auf die ganze Zeile schaltet um. */
-    private fun toggle(
-        card: Ui.CardBuilder, title: Int, help: Int, on: Boolean, write: suspend (Boolean) -> Unit
-    ) {
-        card.row(getString(title), getString(help), end = ui.switch(on)) { save { write(!on) } }
+    private fun addCustomStyles(custom: List<Theme>) {
+        list.addView(ui.section(getString(R.string.custom_styles)))
+        list.addView(ui.card {
+            for (t in custom) {
+                row(t.name, chevron = true) {
+                    startActivity(
+                        Intent(this@SettingsActivity, ThemeEditorActivity::class.java)
+                            .putExtra(ThemeEditorActivity.EXTRA_THEME_ID, t.id)
+                    )
+                }
+            }
+            row(getString(R.string.new_style), getString(R.string.new_style_help), chevron = true) {
+                startActivity(Intent(this@SettingsActivity, ThemeEditorActivity::class.java))
+            }
+        })
     }
 
-    /** Alle Apps, die je eine Media-Session hatten, mit Schalter "im Widget zeigen". */
     private fun addApps(config: WidgetConfig, apps: List<AppRow>) {
         list.addView(ui.section(getString(R.string.apps_title)))
-        if (apps.isEmpty()) {
-            list.addView(ui.footnote(getString(R.string.apps_empty)))
-            return
-        }
         list.addView(ui.card {
-            for (app in apps) {
-                val visible = SessionFilter.isVisible(app.pkg, config.appVisibility)
-                row(
-                    title = app.label,
-                    subtitle = app.lastTitle,
-                    iconDrawable = app.icon,
-                    end = ui.switch(visible)
-                ) { save { repo.writeAppVisible(app.pkg, !visible) } }
+            if (apps.isEmpty()) {
+                row(getString(R.string.apps_empty))
+            } else {
+                for (app in apps) {
+                    val visible = SessionFilter.isVisible(app.pkg, config.appVisibility)
+                    toggleRow(
+                        title = app.label,
+                        subtitle = app.lastTitle ?: getString(R.string.app_nothing_remembered),
+                        iconDrawable = app.icon,
+                        checked = visible
+                    ) { newVal -> saveInPlace { repo.writeAppVisible(app.pkg, newVal) } }
+                }
             }
         })
         list.addView(ui.footnote(getString(R.string.apps_subtitle)))
@@ -218,17 +215,15 @@ class SettingsActivity : Activity() {
     private fun addWidgets(overridden: Map<Int, Boolean>) {
         list.addView(ui.section(getString(R.string.placed_widgets)))
         if (overridden.isEmpty()) {
-            list.addView(ui.footnote(getString(R.string.no_widgets_placed)))
+            list.addView(ui.card { row(getString(R.string.no_widgets_placed)) })
             return
         }
         list.addView(ui.card {
             for ((id, custom) in overridden) {
                 row(
                     title = getString(R.string.widget_label_fmt, id),
-                    subtitle = getString(
-                        if (custom) R.string.widget_customised else R.string.widget_follows_defaults
-                    ),
-                    icon = R.drawable.ic_music, chevron = true
+                    subtitle = getString(if (custom) R.string.widget_customised else R.string.widget_follows_defaults),
+                    chevron = true
                 ) {
                     startActivity(
                         Intent(this@SettingsActivity, ConfigureActivity::class.java)
@@ -237,97 +232,5 @@ class SettingsActivity : Activity() {
                 }
             }
         })
-    }
-
-    /** Fehler melden: öffnet das vorausgefüllte GitHub-Formular im Browser. */
-    private fun addHelp() {
-        list.addView(ui.section(getString(R.string.help_title)))
-        list.addView(ui.card {
-            row(getString(R.string.report_problem), getString(R.string.report_problem_help), chevron = true) {
-                scope.launch {
-                    val url = withContext(Dispatchers.IO) { IssueReport.url(IssueReport.collect(this@SettingsActivity)) }
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    } catch (_: ActivityNotFoundException) {}
-                }
-            }
-        })
-        list.addView(ui.footnote(getString(R.string.report_problem_privacy)))
-        list.addView(ui.section(getString(R.string.donate)))
-        list.addView(ui.card {
-            row(getString(R.string.donate_once), getString(R.string.donate_once_help), chevron = true) {
-                openUrl(IssueReport.DONATE_ONCE_URL)
-            }
-            row(getString(R.string.donate_monthly), getString(R.string.donate_monthly_help), chevron = true) {
-                openUrl(IssueReport.DONATE_URL)
-            }
-        })
-        list.addView(ui.footnote(getString(R.string.donate_help)))
-    }
-
-    private fun openUrl(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: ActivityNotFoundException) {}
-    }
-
-    /** Native VOYAH zero-stroke modal picker dialog (#23272A, 26dp corners, #D9090B0E scrim, vector checkmark). */
-    private fun choose(title: Int, labels: List<String>, current: Int, onPick: (Int) -> Unit) {
-        val dialog = android.app.Dialog(this)
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = ui.rounded(ui.dialogBg, 26)
-            setPadding(ui.dp(24), ui.dp(28), ui.dp(24), ui.dp(24))
-        }
-        container.addView(android.widget.TextView(this).apply {
-            text = getString(title)
-            textSize = 28f
-            typeface = android.graphics.Typeface.DEFAULT
-            setTextColor(ui.text)
-            gravity = android.view.Gravity.CENTER
-            setPadding(0, 0, 0, ui.dp(16))
-        })
-        labels.forEachIndexed { index, label ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                minimumHeight = ui.dp(72)
-                setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12))
-                background = android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(ui.ripple),
-                    if (index == current) ui.rounded(0x802C323E.toInt(), 20) else null,
-                    ui.rounded(Color.WHITE, 20)
-                )
-                setOnClickListener {
-                    dialog.dismiss()
-                    if (index != current) onPick(index)
-                }
-            }
-            row.addView(android.widget.TextView(this).apply {
-                text = label
-                textSize = 22f
-                typeface = android.graphics.Typeface.DEFAULT
-                setTextColor(if (index == current) ui.accent else ui.text)
-            }, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            if (index == current) {
-                row.addView(android.widget.ImageView(this).apply {
-                    setImageResource(R.drawable.ic_check)
-                    setColorFilter(ui.accent)
-                }, LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)))
-            }
-            container.addView(row, LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = ui.dp(6) })
-        }
-        container.addView(ui.pill(getString(R.string.cancel), primary = false) { dialog.dismiss() })
-        dialog.setContentView(container)
-        dialog.window?.apply {
-            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
-            setDimAmount(0.85f)
-            setLayout(ui.dp(540), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
-        }
-        dialog.show()
     }
 }

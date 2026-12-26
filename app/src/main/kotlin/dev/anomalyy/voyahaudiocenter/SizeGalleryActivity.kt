@@ -30,7 +30,7 @@ class SizeGalleryActivity : Activity() {
         super.onCreate(savedInstanceState)
         val ui = Ui(this)
         val list = ui.page(this)
-        list.addView(ui.title(getString(R.string.size_gallery)))
+        list.addView(ui.title(getString(R.string.size_gallery)) { finish() })
 
         // Zeigt Beispielinhalt, nie den echten Titel: die Seite landet auf Bildschirmfotos.
         // Per adb: --ez live true zeigt doch die laufende Wiedergabe (zum Prüfen),
@@ -64,16 +64,16 @@ class SizeGalleryActivity : Activity() {
                 } catch (t: Throwable) {
                     widget.addView(ui.value(t.toString()))
                 }
-                // Farbiger Verlauf als Ersatz fürs Hintergrundbild
+                // Subtle VOYAH atmospheric backdrop
                 list.addView(FrameLayout(this@SizeGalleryActivity).apply {
                     background = GradientDrawable(
                         GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(0xFF7E57C2.toInt(), 0xFFFF7043.toInt(), 0xFFFFCA28.toInt())
+                        intArrayOf(0xFF101622.toInt(), 0xFF1A2438.toInt(), 0xFF0E131C.toInt())
                     ).apply { cornerRadius = ui.dp(20).toFloat() }
-                    setPadding(0, ui.dp(12), 0, ui.dp(12))
+                    setPadding(0, ui.dp(14), 0, ui.dp(14))
                     addView(widget, FrameLayout.LayoutParams(ui.dp(w), ui.dp(h), Gravity.CENTER_HORIZONTAL))
                     layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                        leftMargin = ui.dp(8); rightMargin = ui.dp(8)
+                        leftMargin = ui.dp(32); rightMargin = ui.dp(32)
                     }
                 })
             }

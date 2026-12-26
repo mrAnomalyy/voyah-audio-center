@@ -48,12 +48,12 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.DayNight"/>
+            android:theme="@style/Theme.Voyah.Oled"/>
 
         <activity
             android:name=".ConfigureActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.DayNight">
+            android:theme="@style/Theme.Voyah.Oled">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -64,12 +64,12 @@
         <activity
             android:name=".SizeGalleryActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.DeviceDefault.DayNight"/>
+            android:theme="@style/Theme.Voyah.Oled"/>
 
         <activity
             android:name=".ThemeEditorActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.DayNight"/>
+            android:theme="@style/Theme.Voyah.Oled"/>
 
         <!-- Türöffner für MediaSessionManager.getActiveSessions(). Ohne
              aktiven NotificationListener verweigert das System Zugriff

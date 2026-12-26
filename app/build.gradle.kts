@@ -81,6 +81,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation("com.github.mrAnomalyy:voyah-ui-lib:v0.2.1")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

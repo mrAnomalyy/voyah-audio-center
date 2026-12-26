@@ -1,7 +1,6 @@
 package dev.anomalyy.voyahaudiocenter
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -62,7 +61,7 @@ class ConfigureActivity : Activity() {
             }
             val themes = Themes.builtIn + withContext(Dispatchers.IO) { repo.readCustomThemes() }
             list.removeAllViews()
-            list.addView(ui.title(getString(R.string.configure_title)))
+            list.addView(ui.title(getString(R.string.configure_title)) { finish() })
             list.addView(ui.section(getString(R.string.widget_label_fmt, widgetId)))
             list.addView(ui.card {
                 choiceRow(
@@ -120,18 +119,13 @@ class ConfigureActivity : Activity() {
         card.row(
             title = getString(title),
             subtitle = help?.let { getString(it) },
-            end = ui.value(own?.let { options[it] } ?: globalLabel),
+            endText = own?.let { options[it] } ?: globalLabel,
             chevron = true
         ) {
             val current = own?.plus(1) ?: 0
-            AlertDialog.Builder(this)
-                .setTitle(title)
-                .setSingleChoiceItems((listOf(defaultLabel) + options).toTypedArray(), current) { dialog, which ->
-                    dialog.dismiss()
-                    if (which != current) save { write(if (which == 0) null else which - 1) }
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            ui.choose(title, listOf(defaultLabel) + options, current, R.string.cancel) { which ->
+                save { write(if (which == 0) null else which - 1) }
+            }
         }
     }
 

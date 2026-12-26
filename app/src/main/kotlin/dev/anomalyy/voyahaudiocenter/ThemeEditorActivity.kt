@@ -1,7 +1,6 @@
 package dev.anomalyy.voyahaudiocenter
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -14,8 +13,10 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.RemoteViews
-import android.widget.SeekBar
-import android.widget.TextView
+import dev.anomalyy.voyahlibui.oem.VoyahOemConfirmDialog
+import dev.anomalyy.voyahlibui.oem.VoyahOemInputDialog
+import dev.anomalyy.voyahlibui.oem.VoyahOemTokens
+import dev.anomalyy.voyahlibui.oem.VoyahOemTrackSlider
 import dev.anomalyy.voyahaudiocenter.ui.Ui
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -75,25 +76,25 @@ class ThemeEditorActivity : Activity() {
 
     private fun render() {
         list.removeAllViews()
-        list.addView(ui.title(getString(R.string.editor_title)))
+        list.addView(ui.title(getString(R.string.editor_title)) { finish() })
 
-        // Farbiger Verlauf als "Hintergrundbild", damit Deckkraft und Ecken sichtbar sind.
+        // Subtle VOYAH dark atmospheric preview canvas
         preview = FrameLayout(this)
         list.addView(FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF7E57C2.toInt(), 0xFFFF7043.toInt(), 0xFFFFCA28.toInt())
+                intArrayOf(0xFF101622.toInt(), 0xFF1A2438.toInt(), 0xFF0E131C.toInt())
             ).apply { cornerRadius = ui.dp(20).toFloat() }
-            setPadding(ui.dp(12), ui.dp(16), ui.dp(12), ui.dp(16))
-            addView(preview, FrameLayout.LayoutParams(MATCH_PARENT, ui.dp(76)))
+            setPadding(ui.dp(14), ui.dp(18), ui.dp(14), ui.dp(18))
+            addView(preview, FrameLayout.LayoutParams(MATCH_PARENT, ui.dp(82)))
             layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                leftMargin = ui.dp(14); rightMargin = ui.dp(14); bottomMargin = ui.dp(16)
+                leftMargin = ui.dp(32); rightMargin = ui.dp(32); bottomMargin = ui.dp(16)
             }
         })
         refreshPreview()
 
         list.addView(ui.card {
-            row(getString(R.string.style_name), end = ui.value(theme.name), chevron = true) { editName() }
+            row(getString(R.string.style_name), endText = theme.name, chevron = true) { editName() }
             row(getString(R.string.style_base), getString(R.string.style_base_help), chevron = true) { pickBase() }
         })
 
@@ -115,16 +116,16 @@ class ThemeEditorActivity : Activity() {
             content(slider(R.string.opacity, Color.alpha(colors.background) * 100 / 255, 100, "%") {
                 setColors(colors.copy(background = withAlpha(colors.background, it * 255 / 100)))
             })
-            row(getString(R.string.radius_system), end = ui.switch(systemRadius)) {
-                theme = theme.copy(radiusDp = if (systemRadius) 24 else Theme.SYSTEM_RADIUS)
+            toggleRow(getString(R.string.radius_system), checked = systemRadius) { checked ->
+                theme = theme.copy(radiusDp = if (checked) Theme.SYSTEM_RADIUS else 24)
                 render()
             }
             if (!systemRadius) content(slider(R.string.radius, theme.radiusDp, 40, " dp") {
                 theme = theme.copy(radiusDp = it, coverRadiusDp = (it * 2 / 3).coerceAtMost(18))
             })
-            row(getString(R.string.blur), getString(R.string.blur_help), end = ui.switch(theme.blurBackdrop)) {
-                theme = theme.copy(blurBackdrop = !theme.blurBackdrop)
-                render()
+            toggleRow(getString(R.string.blur), getString(R.string.blur_help), checked = theme.blurBackdrop) { checked ->
+                theme = theme.copy(blurBackdrop = checked)
+                refreshPreview()
             }
         })
 
@@ -163,101 +164,91 @@ class ThemeEditorActivity : Activity() {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(withAlpha(color, 255))
-            setStroke(ui.dp(1), ui.subtle)
         }
         layoutParams = LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp))
     }
 
     private fun colorRow(card: Ui.CardBuilder, title: Int, current: Int, onPick: (Int) -> Unit) {
-        card.row(getString(title), end = swatch(current, 26), chevron = true) {
+        val r = card.row(getString(title), chevron = true) {
             pickColor(title, current) { onPick(it); render() }
         }
+        val dot = swatch(current, 28)
+        r.addView(dot, (r.childCount - 1).coerceAtLeast(1), LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)).apply {
+            leftMargin = ui.dp(12)
+        })
     }
 
-    /** Beschrifteter Schieber; die Vorschau folgt beim Ziehen. */
-    private fun slider(label: Int, value: Int, max: Int, unit: String, onChange: (Int) -> Unit): View {
-        val caption = TextView(this).apply {
-            textSize = 17f; setTextColor(ui.text); text = "${getString(label)}: $value$unit"
+    /** Native `VoyahOemTrackSlider` with live preview updates. */
+    private fun slider(label: Int, value: Int, max: Int, unit: String, onChange: (Int) -> Unit): View =
+        VoyahOemTrackSlider(this).apply {
+            setTitle(getString(label))
+            setValueText("$value$unit")
+            setRange(0, max)
+            setProgressSilently(value)
+            setPadding(ui.dp(24), ui.dp(14), ui.dp(24), ui.dp(14))
+            setOnProgressChangedListener { p, fromUser ->
+                if (!fromUser) return@setOnProgressChangedListener
+                setValueText("$p$unit")
+                onChange(p)
+                refreshPreview()
+            }
         }
-        val bar = SeekBar(this).apply {
-            this.max = max; progress = value
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    caption.text = "${getString(label)}: $p$unit"
-                    onChange(p)
-                    refreshPreview()
-                }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
-            })
-        }
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(ui.dp(20), ui.dp(14), ui.dp(20), ui.dp(14))
-            addView(caption)
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = ui.dp(8) })
-        }
-    }
 
     private fun editName() {
-        val input = EditText(this).apply {
-            setText(theme.name); setSelection(text.length)
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.style_name)
-            .setView(padded(input))
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                input.text.toString().trim().takeIf { it.isNotEmpty() }?.let { theme = theme.copy(name = it) }
+        VoyahOemInputDialog(this)
+            .setTitle(getString(R.string.style_name))
+            .setText(theme.name)
+            .setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+            .setCancelButton(getString(R.string.cancel)) { }
+            .setConfirmButton(getString(R.string.save)) { text ->
+                text.trim().takeIf { it.isNotEmpty() }?.let { theme = theme.copy(name = it) }
                 render()
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showAsDialog()
     }
 
     private fun pickBase() {
         val bases = Themes.builtIn
-        AlertDialog.Builder(this)
-            .setTitle(R.string.style_base)
-            .setItems(bases.map { it.name }.toTypedArray()) { _, which ->
-                theme = Themes.newCustom(this, bases[which], theme.name, theme.id)
-                render()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        ui.choose(R.string.style_base, bases.map { it.name }, -1, R.string.cancel) { which ->
+            theme = Themes.newCustom(this, bases[which], theme.name, theme.id)
+            render()
+        }
     }
 
-    /** Farbwahl: Palette zum Antippen oder Hex-Wert eintippen. */
+    /** Native VOYAH color picker dialog via `VoyahOemConfirmDialog`. */
     private fun pickColor(title: Int, current: Int, onPick: (Int) -> Unit) {
         val hex = EditText(this).apply {
             setText(String.format("#%06X", current and 0xFFFFFF))
+            setTextColor(VoyahOemTokens.COLOR_TEXT_PRIMARY)
+            setHintTextColor(VoyahOemTokens.COLOR_TEXT_STATUS)
+            textSize = 20f
+            typeface = VoyahOemTokens.regularTypeface()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             hint = "#RRGGBB"
         }
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        lateinit var dialog: AlertDialog
+        val confirm = VoyahOemConfirmDialog(this)
         PALETTE.toList().chunked(6).forEach { rowColors ->
             box.addView(LinearLayout(this).apply {
                 gravity = Gravity.CENTER
                 rowColors.forEach { c ->
                     addView(FrameLayout(this@ThemeEditorActivity).apply {
-                        setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6))
-                        addView(swatch(c, 36))
-                        setOnClickListener { dialog.dismiss(); onPick(c) }
+                        setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8))
+                        addView(swatch(c, 40))
+                        setOnClickListener { confirm.dismiss(); onPick(c) }
                     })
                 }
             })
         }
-        box.addView(hex, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = ui.dp(12) })
-        dialog = AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(padded(box))
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+        box.addView(hex, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = ui.dp(14) })
+        confirm
+            .setTitle(getString(title))
+            .setContentView(box)
+            .setCancelButton(getString(R.string.cancel)) { }
+            .setConfirmButton(getString(R.string.save)) { _ ->
                 parseHex(hex.text.toString())?.let(onPick)
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+            .showAsDialog()
     }
 
     private fun padded(v: View) = FrameLayout(this).apply {
