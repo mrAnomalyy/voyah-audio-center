@@ -5,7 +5,15 @@ import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
+import dev.anomalyy.voyahlibui.R as LibR
+import dev.anomalyy.voyahlibui.oem.VoyahOemNavRail
+import dev.anomalyy.voyahlibui.oem.VoyahOemTokens
 import dev.anomalyy.voyahaudiocenter.ui.Ui
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,26 +23,94 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Settings screen powered by `voyah-ui-lib` (`v0.2.1`) components:
- * `VoyahOemHeader`, `VoyahOemCard`, `VoyahOemSettingsRow`, `VoyahOledToggleRow`, `VoyahOemPickerDialog`.
+ * Settings screen powered by `voyah-ui-lib` (`v0.2.1`) with native left `VoyahOemNavRail`:
+ *  - General (`Доступы` + `Общие настройки`)
+ *  - Styles (`Свои стили` + `Предпросмотр размеров`)
+ *  - Sources (`Источники` app whitelist/blacklist)
+ *  - Widgets (`Размещённые виджеты`)
  */
 class SettingsActivity : Activity() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var ui: Ui
-    private lateinit var list: LinearLayout
+    private lateinit var navRail: VoyahOemNavRail
+    private lateinit var contentList: LinearLayout
     private lateinit var repo: SettingsRepo
+
+    private var selectedTabId = TAB_GENERAL
+    private var cachedData: RenderData? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        actionBar?.hide()
+        @Suppress("DEPRECATION")
+        window.statusBarColor = VoyahOemTokens.COLOR_SCREEN_BG
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = VoyahOemTokens.COLOR_SCREEN_BG
+        window.decorView.setBackgroundColor(VoyahOemTokens.COLOR_SCREEN_BG)
+
         repo = SettingsRepo(this)
         ui = Ui(this)
-        list = ui.page(this)
+
+        val rootFrame = FrameLayout(this)
+        // Expose rootFrame as ui.rootHost for VoyahOemPickerDialog
+        try {
+            val field = Ui::class.java.getDeclaredField("rootHost")
+            field.isAccessible = true
+            field.set(ui, rootFrame)
+        } catch (_: Exception) {}
+
+        val pageCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+        }
+        pageCol.addView(ui.title(getString(R.string.app_name)) { finish() })
+
+        val split = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)
+        }
+
+        navRail = VoyahOemNavRail(this).apply {
+            setStyle(VoyahOemNavRail.STYLE_SIDEBAR)
+            setShowRightDivider(true)
+            setItems(
+                listOf(
+                    VoyahOemNavRail.NavItem(TAB_GENERAL, LibR.drawable.voyah_ic_settings_gear, getString(R.string.tab_general)),
+                    VoyahOemNavRail.NavItem(TAB_STYLES, R.drawable.ic_music, getString(R.string.tab_styles)),
+                    VoyahOemNavRail.NavItem(TAB_SOURCES, R.drawable.ic_swap_horiz, getString(R.string.tab_sources)),
+                    VoyahOemNavRail.NavItem(TAB_WIDGETS, R.drawable.ic_queue, getString(R.string.tab_widgets)),
+                )
+            )
+            setSelectedId(selectedTabId)
+            setOnItemSelectedListener { _, item ->
+                selectedTabId = item.id
+                renderActiveTab()
+            }
+            layoutParams = LinearLayout.LayoutParams(ui.dp(240), MATCH_PARENT).apply {
+                leftMargin = ui.dp(16)
+            }
+        }
+        split.addView(navRail)
+
+        contentList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, ui.dp(24))
+        }
+        val scroll = ScrollView(this).apply {
+            addView(contentList)
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)
+        }
+        split.addView(scroll)
+        pageCol.addView(split)
+        rootFrame.addView(pageCol)
+        setContentView(rootFrame)
     }
 
     override fun onResume() {
         super.onResume()
-        render()
+        loadAndRender()
         MediaWidgetProvider.requestUpdate(this)
     }
 
@@ -43,7 +119,6 @@ class SettingsActivity : Activity() {
         scope.cancel()
     }
 
-    /** Saves a setting silently without tearing down scroll position or Switch animations. */
     private fun saveInPlace(write: suspend () -> Unit) {
         scope.launch {
             withContext(Dispatchers.IO) { write() }
@@ -51,22 +126,33 @@ class SettingsActivity : Activity() {
         }
     }
 
-    private fun render() {
+    private fun loadAndRender() {
         scope.launch {
-            val (config, overridden, custom, apps) = withContext(Dispatchers.IO) {
+            cachedData = withContext(Dispatchers.IO) {
                 val cfg = repo.readGlobalConfig()
                 val ov = WidgetIds.all(this@SettingsActivity).associateWith { repo.readWidgetOverrides(it) != WidgetOverrides() }
                 val cust = repo.readCustomThemes()
                 val appRows = loadApps(cfg)
                 RenderData(cfg, ov, cust, appRows)
             }
-            list.removeAllViews()
-            list.addView(ui.title(getString(R.string.app_name)) { finish() })
-            addAccess()
-            addDefaults(config, Themes.builtIn + custom)
-            addCustomStyles(custom)
-            addApps(config, apps)
-            addWidgets(overridden)
+            renderActiveTab()
+        }
+    }
+
+    private fun renderActiveTab() {
+        val data = cachedData ?: return
+        contentList.removeAllViews()
+        when (selectedTabId) {
+            TAB_GENERAL -> {
+                addAccess()
+                addDefaults(data.config, Themes.builtIn + data.custom)
+            }
+            TAB_STYLES -> {
+                addCustomStyles(data.custom)
+                addSizeGalleryCard()
+            }
+            TAB_SOURCES -> addApps(data.config, data.apps)
+            TAB_WIDGETS -> addWidgets(data.overridden)
         }
     }
 
@@ -103,8 +189,8 @@ class SettingsActivity : Activity() {
 
     private fun addAccess() {
         val on = MediaState.listenerEnabled(this)
-        list.addView(ui.section(getString(R.string.access_title)))
-        list.addView(ui.card {
+        contentList.addView(ui.section(getString(R.string.access_title)))
+        contentList.addView(ui.card {
             statusRow(
                 title = getString(R.string.access_row),
                 subtitle = getString(if (on) R.string.access_granted else R.string.access_missing),
@@ -112,12 +198,12 @@ class SettingsActivity : Activity() {
                 chevron = true
             ) { startActivity(MediaState.listenerSettingsIntent(this@SettingsActivity)) }
         })
-        if (!on) list.addView(ui.footnote(getString(R.string.permission_explain)))
+        if (!on) contentList.addView(ui.footnote(getString(R.string.permission_explain)))
     }
 
     private fun addDefaults(config: WidgetConfig, themes: List<Theme>) {
-        list.addView(ui.section(getString(R.string.global_defaults)))
-        list.addView(ui.card {
+        contentList.addView(ui.section(getString(R.string.global_defaults)))
+        contentList.addView(ui.card {
             row(getString(R.string.setting_style), endText = config.theme.name, chevron = true) {
                 ui.choose(
                     R.string.setting_style,
@@ -128,7 +214,7 @@ class SettingsActivity : Activity() {
                     scope.launch {
                         withContext(Dispatchers.IO) { repo.writeGlobalStyle(themes[it].id) }
                         MediaWidgetProvider.requestUpdate(this@SettingsActivity)
-                        render()
+                        loadAndRender()
                     }
                 }
             }
@@ -146,7 +232,7 @@ class SettingsActivity : Activity() {
                     scope.launch {
                         withContext(Dispatchers.IO) { repo.writeGlobalActionsMode(AppActionsMode.entries[it]) }
                         MediaWidgetProvider.requestUpdate(this@SettingsActivity)
-                        render()
+                        loadAndRender()
                     }
                 }
             }
@@ -162,11 +248,8 @@ class SettingsActivity : Activity() {
             toggle(this, R.string.setting_remember, R.string.setting_remember_help, config.rememberLast) {
                 repo.writeGlobalRemember(it)
             }
-            row(getString(R.string.size_gallery), getString(R.string.size_gallery_help), chevron = true) {
-                startActivity(Intent(this@SettingsActivity, SizeGalleryActivity::class.java))
-            }
         })
-        list.addView(ui.footnote(getString(R.string.global_defaults_subtitle)))
+        contentList.addView(ui.footnote(getString(R.string.global_defaults_subtitle)))
     }
 
     private fun toggle(card: Ui.CardBuilder, title: Int, help: Int, current: Boolean, write: suspend (Boolean) -> Unit) {
@@ -176,8 +259,8 @@ class SettingsActivity : Activity() {
     }
 
     private fun addCustomStyles(custom: List<Theme>) {
-        list.addView(ui.section(getString(R.string.custom_styles)))
-        list.addView(ui.card {
+        contentList.addView(ui.section(getString(R.string.custom_styles)))
+        contentList.addView(ui.card {
             for (t in custom) {
                 row(t.name, chevron = true) {
                     startActivity(
@@ -192,9 +275,18 @@ class SettingsActivity : Activity() {
         })
     }
 
+    private fun addSizeGalleryCard() {
+        contentList.addView(ui.section(getString(R.string.size_gallery)))
+        contentList.addView(ui.card {
+            row(getString(R.string.size_gallery), getString(R.string.size_gallery_help), chevron = true) {
+                startActivity(Intent(this@SettingsActivity, SizeGalleryActivity::class.java))
+            }
+        })
+    }
+
     private fun addApps(config: WidgetConfig, apps: List<AppRow>) {
-        list.addView(ui.section(getString(R.string.apps_title)))
-        list.addView(ui.card {
+        contentList.addView(ui.section(getString(R.string.apps_title)))
+        contentList.addView(ui.card {
             if (apps.isEmpty()) {
                 row(getString(R.string.apps_empty))
             } else {
@@ -209,16 +301,16 @@ class SettingsActivity : Activity() {
                 }
             }
         })
-        list.addView(ui.footnote(getString(R.string.apps_subtitle)))
+        contentList.addView(ui.footnote(getString(R.string.apps_subtitle)))
     }
 
     private fun addWidgets(overridden: Map<Int, Boolean>) {
-        list.addView(ui.section(getString(R.string.placed_widgets)))
+        contentList.addView(ui.section(getString(R.string.placed_widgets)))
         if (overridden.isEmpty()) {
-            list.addView(ui.card { row(getString(R.string.no_widgets_placed)) })
+            contentList.addView(ui.card { row(getString(R.string.no_widgets_placed)) })
             return
         }
-        list.addView(ui.card {
+        contentList.addView(ui.card {
             for ((id, custom) in overridden) {
                 row(
                     title = getString(R.string.widget_label_fmt, id),
@@ -232,5 +324,12 @@ class SettingsActivity : Activity() {
                 }
             }
         })
+    }
+
+    companion object {
+        private const val TAB_GENERAL = 0
+        private const val TAB_STYLES = 1
+        private const val TAB_SOURCES = 2
+        private const val TAB_WIDGETS = 3
     }
 }

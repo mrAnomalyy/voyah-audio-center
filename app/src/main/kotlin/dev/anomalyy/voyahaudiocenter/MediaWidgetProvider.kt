@@ -557,8 +557,27 @@ open class MediaWidgetProvider : AppWidgetProvider() {
         // 22dp icon + 4dp gap; at least 3 as before, at most 8
         val maxIcons = ((widthDp - 24f) / 26f).toInt().coerceIn(3, APP_SWITCHER_SLOT_IDS.size)
         val pkgs = (shown.sessions.map { it.packageName } + shown.memory.map { it.pkg }).distinct()
-        // Die kleinste Stufe hat keinen Platz dafür
-        if (bucket == Bucket.MICRO_BAR || pkgs.isEmpty()) {
+        val hideForCompactBar = bucket == Bucket.MICRO_BAR || (bucket == Bucket.BAR && widthDp < 450f)
+        if (hideForCompactBar) {
+            tryVisibility(rv, R.id.app_switcher_row, View.GONE)
+            for (slotId in APP_SWITCHER_SLOT_IDS) tryVisibility(rv, slotId, View.GONE)
+            return
+        }
+        // In demo mode (gallery/snapshots), render 3 sample source badges when no live apps are present
+        if (pkgs.isEmpty() && shown.pkg == DEMO_PKG) {
+            val demoIcons = intArrayOf(R.drawable.ic_music, R.drawable.ic_queue, R.drawable.ic_shuffle)
+            demoIcons.forEachIndexed { idx, resId ->
+                val slotId = APP_SWITCHER_SLOT_IDS[idx]
+                tryImageRes(rv, slotId, resId)
+                tryInt(rv, slotId, "setColorFilter", android.graphics.Color.WHITE)
+                tryInt(rv, slotId, "setImageAlpha", if (idx == 0) 255 else 130)
+                tryVisibility(rv, slotId, View.VISIBLE)
+            }
+            for (i in demoIcons.size until APP_SWITCHER_SLOT_IDS.size) tryVisibility(rv, APP_SWITCHER_SLOT_IDS[i], View.GONE)
+            tryVisibility(rv, R.id.app_switcher_row, View.VISIBLE)
+            return
+        }
+        if (pkgs.isEmpty()) {
             tryVisibility(rv, R.id.app_switcher_row, View.GONE)
             for (slotId in APP_SWITCHER_SLOT_IDS) tryVisibility(rv, slotId, View.GONE)
             return

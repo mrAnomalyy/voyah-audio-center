@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name">Voyah Audio Center</string>
     <string name="listener_label">Voyah Audio Center Listener</string>
+    <string name="tab_general">General</string>
+    <string name="tab_styles">Styles</string>
+    <string name="tab_sources">Sources</string>
+    <string name="tab_widgets">Widgets</string>
 
     <string name="idle_title">Nothing playing</string>
     <string name="idle_artist">Start playback in any media app</string>

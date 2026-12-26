@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name">Voyah Audio Center</string>
     <string name="listener_label">Служба медиа Voyah Audio Center</string>
+    <string name="tab_general">Общие</string>
+    <string name="tab_styles">Стили</string>
+    <string name="tab_sources">Источники</string>
+    <string name="tab_widgets">Виджеты</string>
 
     <string name="idle_title">Ничего не играет</string>
     <string name="idle_artist">Запустите любой плеер или Bluetooth-аудио</string>
