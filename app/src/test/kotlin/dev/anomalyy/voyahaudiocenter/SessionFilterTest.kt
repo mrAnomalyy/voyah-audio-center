@@ -37,4 +37,16 @@ class SessionFilterTest {
 
     @Test fun `unknown audio usage counts as media`() =
         assertTrue(SessionFilter.isMedia(info("com.spotify.music", usage = null), emptyMap()))
+
+    @Test fun `bluetooth is rememberable even without a title`() =
+        assertTrue(SessionFilter.isRememberable("com.android.bluetooth", hasTitle = false))
+
+    @Test fun `oem player is rememberable even without a title`() =
+        assertTrue(SessionFilter.isRememberable("com.voyah.multimedia", hasTitle = false))
+
+    @Test fun `an ordinary app needs a title to be rememberable`() =
+        assertFalse(SessionFilter.isRememberable("com.spotify.music", hasTitle = false))
+
+    @Test fun `a titled session is always rememberable`() =
+        assertTrue(SessionFilter.isRememberable("com.spotify.music", hasTitle = true))
 }

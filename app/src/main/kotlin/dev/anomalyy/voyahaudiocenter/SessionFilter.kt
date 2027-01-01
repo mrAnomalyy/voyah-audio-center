@@ -56,6 +56,17 @@ object SessionFilter {
     fun allowsUntitled(pkg: String, overrides: Map<String, Boolean>): Boolean =
         pkg in ALLOW_UNTITLED_PACKAGES || overrides[pkg] == true
 
+    /**
+     * Whether a session may be kept in [MediaMemory] even though its title is
+     * still empty. On VOYAH, Bluetooth (`com.android.bluetooth`) and the OEM
+     * player often carry no AVRCP tags yet, so without this their last state
+     * would be forgotten and the source would vanish from the widget after a
+     * car restart. Callers that already pass user overrides should use
+     * [allowsUntitled] instead.
+     */
+    fun isRememberable(pkg: String, hasTitle: Boolean): Boolean =
+        hasTitle || pkg in ALLOW_UNTITLED_PACKAGES
+
     fun isMedia(info: SessionInfo, overrides: Map<String, Boolean>): Boolean =
         isVisible(info.pkg, overrides) &&
             !isCall(info.usage) &&

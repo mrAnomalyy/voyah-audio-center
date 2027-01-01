@@ -39,6 +39,8 @@
     <string name="setting_cover_tap_help">Открывает Voyah Audio Center или исходный плеер</string>
     <string name="setting_remember">Помнить последний трек</string>
     <string name="setting_remember_help">Сохраняет название и обложку после закрытия плеера. Play перезапустит его.</string>
+    <string name="setting_open_on_fail">Открывать приложение, если воспроизведение не запустилось</string>
+    <string name="setting_open_on_fail_help">Если кнопке Play не удаётся перезапустить закрытое приложение в фоне, открыть приложение. По умолчанию выключено — Play только запускает воспроизведение.</string>
 
     <string name="access_title">Доступы</string>
     <string name="access_row">Доступ к уведомлениям</string>

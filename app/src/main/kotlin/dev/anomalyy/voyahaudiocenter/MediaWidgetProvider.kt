@@ -167,14 +167,17 @@ open class MediaWidgetProvider : AppWidgetProvider() {
     /**
      * Startet eine beendete App ohne sichtbares Fenster wieder. goAsync() hält
      * den Empfänger am Leben, bis [Resumer] fertig ist (höchstens ein paar Sekunden).
-     * Klappt es nicht, merken wir uns das: der Play-Knopf öffnet diese App künftig direkt.
+     * Klappt es nicht und der User erlaubt das Öffnen, merken wir uns das: der
+     * Play-Knopf öffnet diese App künftig direkt. Sonst bleibt das Fenster zu.
      */
     private fun resumeClosedApp(ctx: Context, pkg: String) {
         val pending = goAsync()
+        val openOnFail = runBlocking { SettingsRepo(ctx).readGlobalConfig().openAppOnResumeFail }
         Resumer.resume(ctx, pkg) { outcome ->
             try {
-                MediaMemory.setNeedsOpen(ctx, pkg, outcome == Resumer.Outcome.OPEN_APP)
-                if (outcome == Resumer.Outcome.OPEN_APP) {
+                val open = outcome == Resumer.Outcome.OPEN_APP && openOnFail
+                MediaMemory.setNeedsOpen(ctx, pkg, open)
+                if (open) {
                     // Aus dem Hintergrund oft verboten; dann greift beim nächsten Tipp der direkte Start.
                     try {
                         ctx.packageManager.getLaunchIntentForPackage(pkg)
@@ -196,7 +199,10 @@ open class MediaWidgetProvider : AppWidgetProvider() {
         val sinceByPkg = allMemory.associate { it.pkg to it.playingSince }
 
         val memory = if (!config.rememberLast) emptyList() else allMemory.filter {
-            it.title.isNotBlank() && it.pkg !in livePkgs &&
+            // Bluetooth / OEM sources may be remembered without a title so they
+            // stay visible after a car restart (see SessionFilter.isRememberable).
+            SessionFilter.isRememberable(it.pkg, hasTitle = it.title.isNotBlank()) &&
+                it.pkg !in livePkgs &&
                 SessionFilter.isVisible(it.pkg, config.appVisibility) && isInstalled(ctx, it.pkg)
         }
         val live = sessions.map {
@@ -438,7 +444,7 @@ open class MediaWidgetProvider : AppWidgetProvider() {
             return
         }
         // Beendete App: Play startet sie wieder (siehe resumePendingIntent).
-        val playIntent = shown.remembered?.let { resumePendingIntent(ctx, it.pkg, widgetId) }
+        val playIntent = shown.remembered?.let { resumePendingIntent(ctx, it.pkg, widgetId, config.openAppOnResumeFail) }
             ?: transportIntent(ctx, ACTION_PLAY_PAUSE, widgetId)
         rv.setOnClickPendingIntent(R.id.btn_play_pause, playIntent)
         // Zurück/Weiter fehlen in der kleinsten Stufe; fehlende Ids ignoriert RemoteViews.
@@ -630,11 +636,12 @@ open class MediaWidgetProvider : AppWidgetProvider() {
 
     /**
      * Play für eine beendete App. Normalfall: unsichtbarer Wiederstart per Broadcast.
-     * Hat das bei dieser App schon einmal nicht geklappt, öffnet der Knopf sie direkt.
+     * Hat das bei dieser App schon einmal nicht geklappt UND ist das direkte Öffnen
+     * erlaubt, öffnet der Knopf sie direkt.
      */
-    private fun resumePendingIntent(ctx: Context, pkg: String, widgetId: Int): PendingIntent {
+    private fun resumePendingIntent(ctx: Context, pkg: String, widgetId: Int, allowOpenApp: Boolean): PendingIntent {
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        if (MediaMemory.needsOpen(ctx, pkg)) {
+        if (allowOpenApp && MediaMemory.needsOpen(ctx, pkg)) {
             ctx.packageManager.getLaunchIntentForPackage(pkg)?.let {
                 return PendingIntent.getActivity(ctx, ("open_${widgetId}_$pkg").hashCode(), it, flags)
             }
