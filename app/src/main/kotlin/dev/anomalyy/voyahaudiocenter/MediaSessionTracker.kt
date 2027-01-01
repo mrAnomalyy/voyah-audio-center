@@ -195,8 +195,11 @@ object MediaSessionTracker {
             scheduleUpdate()
             return
         }
+        // Nur wenn der User es erlaubt, öffnet Play die beendete App; sonst startet
+        // der Wiederstart-Versuch die Wiedergabe im Hintergrund (siehe [Resumer]).
+        val openOnFail = runBlocking { SettingsRepo(ctx).readGlobalConfig().openAppOnResumeFail }
         Resumer.resume(ctx, pkg) { outcome ->
-            if (outcome == Resumer.Outcome.OPEN_APP) {
+            if (outcome == Resumer.Outcome.OPEN_APP && openOnFail) {
                 openSourceApp(ctx, pkg)
             }
             scheduleUpdate()

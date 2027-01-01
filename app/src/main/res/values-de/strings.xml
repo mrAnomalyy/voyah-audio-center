@@ -34,6 +34,8 @@
 
     <string name="setting_remember">Letzte Wiedergabe merken</string>
     <string name="setting_remember_help">Zeigt Titel und Cover weiter an, wenn die App beendet ist. Play startet sie wieder.</string>
+    <string name="setting_open_on_fail">App öffnen, wenn Wiedergabe nicht startet</string>
+    <string name="setting_open_on_fail_help">Öffnet die App, wenn Play eine beendete App nicht im Hintergrund starten kann. Standardmässig aus, damit Play nur die Wiedergabe startet.</string>
 
     <string name="access_title">Zugriff</string>
     <string name="access_row">Benachrichtigungszugriff</string>

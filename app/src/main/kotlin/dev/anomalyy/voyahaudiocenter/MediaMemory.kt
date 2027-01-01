@@ -121,9 +121,12 @@ object MediaMemory {
 
         for (c in controllers) {
             val md = c.metadata
-            val title = md?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            val rawTitle = md?.getString(MediaMetadata.METADATA_KEY_TITLE)
                 ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-            if (title.isNullOrBlank()) continue
+            val title = rawTitle.orEmpty()
+            // Bluetooth and the OEM player may carry no title yet; remember them
+            // anyway so the source survives a car restart (see SessionFilter.isRememberable).
+            if (!SessionFilter.isRememberable(c.packageName, hasTitle = !rawTitle.isNullOrBlank())) continue
             if (SessionFilter.isCall(c.playbackInfo?.audioAttributes?.usage)) continue
             if (!livePkgs.add(c.packageName)) continue
 

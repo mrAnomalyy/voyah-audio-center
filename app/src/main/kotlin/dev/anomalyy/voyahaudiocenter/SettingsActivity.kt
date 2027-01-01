@@ -224,6 +224,9 @@ class SettingsActivity : Activity() {
             toggle(this, R.string.setting_remember, R.string.setting_remember_help, config.rememberLast) {
                 repo.writeGlobalRemember(it)
             }
+            toggle(this, R.string.setting_open_on_fail, R.string.setting_open_on_fail_help, config.openAppOnResumeFail) {
+                repo.writeGlobalOpenOnResumeFail(it)
+            }
         })
         contentList.addView(ui.footnote(getString(R.string.global_defaults_subtitle)))
     }

@@ -182,9 +182,25 @@ object Themes {
         ),
     )
 
+    /**
+     * Kennungen der Vorlagen vor der VOYAH-Umbenennung. Sie stecken noch in den
+     * gespeicherten Einstellungen (global.style / w.<id>.style), damit ein
+     * bestehender Stil nach dem Update nicht still auf den Standard zurückfällt.
+     */
+    val LEGACY_ALIASES: Map<String, String> = mapOf(
+        "MATERIAL_YOU" to "VOYAH_OEM",
+        "GLASS" to "VOYAH_GLASS",
+        "AMOLED" to "VOYAH_OLED",
+        "OXYGEN" to "VOYAH_OEM",
+    )
+
     /** Unbekannte Kennung (z. B. gelöschter eigener Stil) fällt auf die Standardvorlage zurück. */
-    fun find(id: String?, custom: List<Theme>): Theme =
-        builtIn.firstOrNull { it.id == id } ?: custom.firstOrNull { it.id == id } ?: builtIn.first()
+    fun find(id: String?, custom: List<Theme>): Theme {
+        val resolved = id?.let { LEGACY_ALIASES[it] ?: it }
+        return builtIn.firstOrNull { it.id == resolved }
+            ?: custom.firstOrNull { it.id == resolved }
+            ?: builtIn.first()
+    }
 
     fun parseCustom(json: String?): List<Theme> {
         if (json.isNullOrBlank()) return emptyList()

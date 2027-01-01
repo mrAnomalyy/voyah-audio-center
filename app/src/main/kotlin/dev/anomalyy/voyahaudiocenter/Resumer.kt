@@ -3,6 +3,7 @@ package dev.anomalyy.voyahaudiocenter
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.browse.MediaBrowser
 import android.media.session.MediaController
 import android.os.Bundle
@@ -14,14 +15,17 @@ import android.view.KeyEvent
 
 /**
  * Startet die Wiedergabe einer beendeten App wieder. Android bietet dafür
- * keinen garantierten Weg, deshalb drei Stufen, von unauffällig bis sicher:
+ * keinen garantierten Weg, deshalb vier Stufen, von unauffällig bis sicher:
  *
- *  1. MediaBrowserService der App binden und play() schicken — derselbe Weg,
+ *  1. Die Medientaste "Play" über den AudioManager zustellen — genau wie der
+ *     Play-Knopf einer Kopfhörergarnitur. Die meisten Apps (u. a. Yandex Music)
+ *     starten so die Wiedergabe im Hintergrund, ohne ihr Fenster zu öffnen.
+ *  2. MediaBrowserService der App binden und play() schicken — derselbe Weg,
  *     den die System-Mediensteuerung für "Fortsetzen" nimmt. Manche Apps
  *     lassen nur bekannte Aufrufer zu.
- *  2. Der App die Medientaste "Play" direkt zustellen.
- *  3. Die App öffnen ([Outcome.OPEN_APP]): der Aufrufer merkt sich das, und der
- *     Play-Knopf des Widgets öffnet diese App künftig direkt.
+ *  3. Der App die Medientaste "Play" direkt als Broadcast zustellen.
+ *  4. Die App öffnen ([Outcome.OPEN_APP]): nur wenn der Aufrufer das ausdrücklich
+ *     erlaubt (Einstellung "App öffnen, wenn Wiedergabe nicht startet").
  *
  * Wo die App weiterspielt, entscheidet sie selbst; die meisten merken sich
  * Titel und Position.
@@ -58,6 +62,10 @@ object Resumer {
 
         // Session lebt doch noch (pausiert)? Dann genügt ein normales play().
         MediaState.rawSessions(app).firstOrNull { it.packageName == pkg }?.transportControls?.play()
+
+        // App beendet: Medientaste "Play" weckt sie im Hintergrund, ohne das
+        // Fenster zu öffnen (siehe Klassenkommentar, Schritt 1).
+        dispatchPlayKey(app)
 
         if (!connectBrowser(app, pkg)) {
             buttonSent = true
@@ -145,6 +153,19 @@ object Resumer {
             }
         } catch (t: Throwable) {
             Log.i(TAG, "resume $pkg: Medientaste nicht zustellbar: $t")
+        }
+    }
+
+    /** Schickt "Play" über den AudioManager — der zuverlässigste Weg, eine beendete App zu wecken. */
+    private fun dispatchPlayKey(app: Context) {
+        try {
+            val am = app.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            val now = SystemClock.uptimeMillis()
+            for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+                am.dispatchMediaKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_MEDIA_PLAY, 0))
+            }
+        } catch (t: Throwable) {
+            Log.i(TAG, "resume: Medientaste über AudioManager nicht zustellbar: $t")
         }
     }
 }

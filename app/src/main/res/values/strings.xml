@@ -40,6 +40,8 @@
     <string name="setting_cover_tap_help">Opens the app that is playing</string>
     <string name="setting_remember">Remember last playback</string>
     <string name="setting_remember_help">Keeps title and cover on the widget after the app is closed. Play starts the app again.</string>
+    <string name="setting_open_on_fail">Open app if playback does not start</string>
+    <string name="setting_open_on_fail_help">If Play cannot restart a closed app in the background, open the app instead. Off by default, so Play only starts playback.</string>
 
     <string name="access_title">Access</string>
     <string name="access_row">Notification access</string>

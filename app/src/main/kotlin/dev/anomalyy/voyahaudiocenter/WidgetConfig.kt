@@ -29,6 +29,11 @@ data class WidgetConfig(
     val selectedAt: Long = 0L,
     /** Letzten Titel beendeter Apps weiter anzeigen und Wiederstart anbieten. */
     val rememberLast: Boolean = true,
+    /**
+     * Play einer beendeten App darf ihr Fenster öffnen, wenn der Hintergrund-
+     * Wiederstart scheitert. Standard aus: Play soll nur die Wiedergabe starten.
+     */
+    val openAppOnResumeFail: Boolean = false,
     /** User-Entscheide "App im Widget zeigen" (Paket → sichtbar). Fehlt ein Paket, gilt SessionFilter.DEFAULT_HIDDEN. */
     val appVisibility: Map<String, Boolean> = emptyMap()
 ) {

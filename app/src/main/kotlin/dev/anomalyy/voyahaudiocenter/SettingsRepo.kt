@@ -23,6 +23,7 @@ class SettingsRepo(private val ctx: Context) {
         val GLOBAL_COVER_TAP = booleanPreferencesKey("global.openAppOnCoverTap")
         val GLOBAL_PREFERRED_APP = stringPreferencesKey("global.preferredApp")
         val GLOBAL_REMEMBER = booleanPreferencesKey("global.rememberLast")
+        val GLOBAL_OPEN_ON_FAIL = booleanPreferencesKey("global.openAppOnResumeFail")
 
         const val APP_VISIBLE_PREFIX = "app.visible."
         fun appVisible(pkg: String) = booleanPreferencesKey(APP_VISIBLE_PREFIX + pkg)
@@ -52,6 +53,7 @@ class SettingsRepo(private val ctx: Context) {
             openAppOnCoverTap = prefs[Keys.GLOBAL_COVER_TAP] ?: true,
             preferredApp = prefs[Keys.GLOBAL_PREFERRED_APP],
             rememberLast = prefs[Keys.GLOBAL_REMEMBER] ?: true,
+            openAppOnResumeFail = prefs[Keys.GLOBAL_OPEN_ON_FAIL] ?: false,
             appVisibility = appVisibility(prefs)
         )
     }
@@ -125,6 +127,7 @@ class SettingsRepo(private val ctx: Context) {
             selectedAppPackage = prefs[Keys.widgetSelectedApp(widgetId)],
             selectedAt = prefs[Keys.widgetSelectedAt(widgetId)] ?: 0L,
             rememberLast = prefs[Keys.GLOBAL_REMEMBER] ?: true,
+            openAppOnResumeFail = prefs[Keys.GLOBAL_OPEN_ON_FAIL] ?: false,
             appVisibility = appVisibility(prefs)
         )
     }
@@ -138,6 +141,7 @@ class SettingsRepo(private val ctx: Context) {
     }
 
     suspend fun writeGlobalRemember(v: Boolean) = ctx.dataStore.edit { it[Keys.GLOBAL_REMEMBER] = v }
+    suspend fun writeGlobalOpenOnResumeFail(v: Boolean) = ctx.dataStore.edit { it[Keys.GLOBAL_OPEN_ON_FAIL] = v }
     suspend fun writeAppVisible(pkg: String, visible: Boolean) = ctx.dataStore.edit { it[Keys.appVisible(pkg)] = visible }
 
     suspend fun writeGlobalStyle(themeId: String) = ctx.dataStore.edit { it[Keys.GLOBAL_STYLE] = themeId }
