@@ -34,12 +34,19 @@ class ThemeTest {
     }
 
     @Test fun `stored entry cannot shadow a built-in theme`() {
-        val fake = custom.copy(id = "GLASS")
+        val fake = custom.copy(id = "VOYAH_GLASS")
         assertTrue(Themes.parseCustom(Themes.encodeCustom(listOf(fake))).isEmpty())
     }
 
-    @Test fun `old enum names still resolve to their theme`() {
-        for (id in listOf("MATERIAL_YOU", "GLASS", "AMOLED", "OXYGEN")) {
+    @Test fun `legacy style names migrate to the renamed VOYAH themes`() {
+        assertEquals("VOYAH_OEM", Themes.find("MATERIAL_YOU", emptyList()).id)
+        assertEquals("VOYAH_GLASS", Themes.find("GLASS", emptyList()).id)
+        assertEquals("VOYAH_OLED", Themes.find("AMOLED", emptyList()).id)
+        assertEquals("VOYAH_OEM", Themes.find("OXYGEN", emptyList()).id)
+    }
+
+    @Test fun `current VOYAH ids resolve unchanged`() {
+        for (id in listOf("VOYAH_OEM", "VOYAH_GLASS", "VOYAH_OLED")) {
             assertEquals(id, Themes.find(id, emptyList()).id)
         }
     }
